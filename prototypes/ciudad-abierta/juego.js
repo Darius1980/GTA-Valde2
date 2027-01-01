@@ -131,7 +131,7 @@ function enVehiculo(dt) {
 }
 // Cada mano rodea el aro: palma contra el borde, dedos por detrás y pulgar por delante
 const EJX = new THREE.Vector3(1, 0, 0), MB = new THREE.Matrix4();
-function manosAlVolante(c, w) { const [vx, vy, vz] = coches.VOL, L = state.asiento, giro = -clamp(c.dir * coches.GV, -0.95, 0.95), en = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(EJX, -coches.VOLX), lejos = en(0, 0, 1);
+function manosAlVolante(c, w) { const [vx, vy, vz] = coches.VOL, L = state.asiento, giro = clamp(c.dir * coches.GV, -0.95, 0.95), en = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(EJX, -coches.VOLX), lejos = en(0, 0, 1);
   for (const [s, a, k] of [['I', 1.25, 1], ['D', -1.25, -1]]) { const b = a + giro, ra = en(Math.sin(b), Math.cos(b), 0), tg = en(-Math.cos(b) * k, Math.sin(b) * k, 0), A = lejos.clone().multiplyScalar(0.87).addScaledVector(tg, 0.5), T = tg.clone().multiplyScalar(0.87).addScaledVector(lejos, -0.5);
     const p = ra.clone().multiplyScalar(0.184 + 0.034).addScaledVector(A, -0.079).add(new THREE.Vector3(vx - L[0], vy - AS.y, vz - L[1])); MB.makeBasis(ra.clone().multiplyScalar(k), A.negate(), T); pj.agarrar(s, p, w, new THREE.Quaternion().setFromRotationMatrix(MB)); } }
 // ---- Sonido del coche
