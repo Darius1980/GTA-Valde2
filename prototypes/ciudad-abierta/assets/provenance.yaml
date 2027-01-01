@@ -1,0 +1,18 @@
+# Every file in assets/ and vendor/: where it came from. Textures, models and sounds are made by code at run time.
+- path: vendor/three.js
+  origin: licensed
+  source: {product: three.js, version: "0.186.1", url: https://threejs.org}
+  licence: {id: MIT}
+  tool: "esbuild 0.28.2, one plain script for play from a file"
+  date: 2027-01-01
+  ships: true
+- path: val_santa_maria.js
+  origin: derived
+  source:
+    - {data: "calles y caminos", owner: "© colaboradores de OpenStreetMap", url: https://www.openstreetmap.org/copyright, licence: ODbL-1.0}
+    - {data: "edificios, alturas y parcelas", owner: "Dirección General del Catastro", url: https://www.catastro.hacienda.gob.es}
+    - {data: "relieve, LiDAR y ortofoto PNOA", owner: "© Instituto Geográfico Nacional", url: https://www.ign.es, licence: CC-BY-4.0}
+  tool: "fuentes/descargar.py, fuentes/convertir.py"
+  note: "Obra derivada. Mantener los créditos visibles en la pantalla de inicio. Las capturas de Street View solo se usaron para mirar; no hay píxeles suyos."
+  date: 2027-01-01
+  ships: true

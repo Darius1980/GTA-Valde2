@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: ¿Da gusto recorrer a pie una ciudad 3D a escala real, en tercera persona? -->
+<!-- Date: 2027-01-01 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciudad abierta</title>
+<style>
+  :root { --tinta: #f6f1e6; --ambar: #f2b661; --fondo: rgba(17, 20, 22, .74); }
+  html, body { margin: 0; height: 100%; background: #14181a; overflow: hidden; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--tinta); font-variant-numeric: tabular-nums; }
+  canvas { display: block; } #game { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #mapa { position: fixed; left: 28px; bottom: 28px; width: 200px; height: 200px; border-radius: 50%; box-shadow: 0 0 0 4px var(--fondo); }
+  #calle { position: fixed; right: 32px; bottom: 30px; font-size: 26px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.8); opacity: 0; transition: opacity .5s; }
+  #ayuda { position: fixed; left: 50%; top: 28px; transform: translateX(-50%); padding: 10px 18px; font-size: 17px; background: var(--fondo); border-radius: 6px; opacity: 0; transition: opacity .6s; white-space: nowrap; }
+  #accion { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; font-size: 19px; background: var(--fondo); border-radius: 6px; white-space: nowrap; } #accion b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; background: var(--ambar); color: #1b1510; }
+  #veloc { position: fixed; right: 32px; bottom: 70px; display: none; text-align: right; text-shadow: 0 1px 8px rgba(0,0,0,.8); line-height: 1; } #veloc b { font-size: 64px; font-weight: 800; letter-spacing: -.03em; } #veloc span { font-size: 20px; margin-left: 8px; }
+  .panel { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: flex-end; padding: 0 0 7vh 6vw; background: linear-gradient(75deg, rgba(12,15,16,.84), rgba(12,15,16,.3) 46%, transparent 68%); cursor: pointer; }
+  h1 { font-size: clamp(44px, min(8vw, 14vh), 116px); line-height: .92; margin: 0 0 26px; font-weight: 800; letter-spacing: -.035em; max-width: 7ch; } h1.largo { max-width: 11ch; font-size: clamp(38px, min(6.4vw, 11vh), 92px); }
+  dl { display: grid; grid-template-columns: max-content max-content; gap: min(8px, 1vh) 22px; margin: 0 0 min(30px, 4vh); font-size: 18px; } dt { color: var(--ambar); font-weight: 600; } dd { margin: 0; }
+  button { align-self: flex-start; font: inherit; font-size: 20px; font-weight: 700; color: #1b1510; background: var(--ambar); border: 0; border-radius: 6px; padding: 14px 26px; cursor: pointer; } button:hover { background: #ffc97c; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .fila { display: flex; gap: 12px; } .fila .plano { background: rgba(246,241,230,.14); color: var(--tinta); } .fila .plano:hover { background: rgba(246,241,230,.26); } [hidden] { display: none !important; }
+  #creditos { margin-top: 16px; font-size: 13px; line-height: 1.45; max-width: 62ch; opacity: .8; }
+  #carga { position: fixed; inset: 0; display: grid; place-items: center; background: #14181a; font-size: 22px; z-index: 5; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="mapa" width="400" height="400"></canvas>
+<div id="accion"><b>E</b><span>Subir al coche</span></div><div id="veloc"><b id="kmh">0</b><span>km/h</span></div><div id="calle"></div><div id="ayuda">Haz clic para mirar con el ratón</div>
+<div class="panel" id="titulo"><h1 id="nombre">Ciudad abierta</h1>
+  <dl><dt>W A S D o flechas</dt><dd>Andar</dd><dt>Mayús</dt><dd>Correr</dd><dt>Espacio</dt><dd>Saltar</dd><dt>Ratón</dt><dd>Mirar; la rueda acerca o aleja</dd><dt>E</dt><dd>Subir o bajar de un coche</dd><dt>V</dt><dd>Cambiar entre primera y tercera persona</dd><dt>T</dt><dd>Cambiar la hora del día</dd><dt>P</dt><dd>Pausa</dd><dt>M</dt><dd>Silenciar</dd></dl><div class="fila"><button id="entrar">Entrar en la ciudad</button><button class="plano" hidden>Cambiar el pueblo</button></div><small id="creditos"></small></div>
+<div class="panel" id="pausa"><h1>Pausa</h1><dl><dt>P o clic</dt><dd>Seguir</dd><dt>W y S, en coche</dt><dd>Acelerar y frenar; S también da marcha atrás</dd><dt>Espacio, en coche</dt><dd>Freno de mano, para derrapar</dd><dt>H</dt><dd>Claxon</dd><dt>T</dt><dd>Cambiar la hora del día</dd><dt>G</dt><dd>Calidad gráfica: alta, media o baja</dd><dt>R</dt><dd>Volver al inicio</dd><dt>M</dt><dd>Silenciar</dd></dl><div class="fila"><button>Seguir</button><button class="plano" hidden>Cambiar el pueblo</button></div></div>
+<div id="carga">Cargando…</div>
+<script>
+  // ?editor=1 abre el plano para cambiar el pueblo; sin nada, el juego
+  const EDITOR = /[?&]editor=1/.test(location.search), BASE = ['relieve', 'mapa', 'val_santa_maria', 'val_santa_maria_detalle', 'cambios', 'edicion'];
+  for (const f of EDITOR ? [...BASE, 'editor'] : ['vendor/three', 'config', ...BASE, 'texturas', 'pueblo_texturas', 'pueblo', 'mundo', 'personaje', 'coches', 'cielo', 'mar', 'rastros', 'efectos', 'juego']) document.write(`<script src="${f}.js"><\/script>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+__pycache__/
+.DS_Store
+Thumbs.db
+# Claves y accesos: nunca en el repositorio
+.env
+*.local.*
+ftp*.json
+sftp*.json
