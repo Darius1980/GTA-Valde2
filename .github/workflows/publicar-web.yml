@@ -1,0 +1,36 @@
+# Sube el juego a la web por FTP con cada cambio en main.
+# Necesita tres secretos en Settings > Secrets and variables > Actions: FTP_SERVIDOR, FTP_USUARIO y FTP_CLAVE.
+# Opcional, en la pestaña Variables: FTP_CARPETA (carpeta de destino; si falta, la de entrada del usuario).
+# Mientras no estén puestos, no hace nada. No borra archivos de la web.
+name: Publicar en la web
+on:
+  push:
+    branches: [main]
+    paths: ['prototypes/ciudad-abierta/**', '.github/workflows/publicar-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publicar-web
+jobs:
+  ftp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
+      USUARIO: ${{ secrets.FTP_USUARIO }}
+      LFTP_PASSWORD: ${{ secrets.FTP_CLAVE }}
+      CARPETA: ${{ vars.FTP_CARPETA || '.' }}
+    steps:
+      - id: listo
+        run: |
+          if [ -n "$SERVIDOR" ] && [ -n "$USUARIO" ] && [ -n "$LFTP_PASSWORD" ]; then echo "si=1" >> "$GITHUB_OUTPUT"
+          else echo "Faltan los datos del FTP: no se publica nada."; fi
+      - if: steps.listo.outputs.si
+        uses: actions/checkout@v4
+      - if: steps.listo.outputs.si
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # Conexión cifrada obligatoria, para que la clave no viaje en claro
+          lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "
+            set cmd:fail-exit yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; set net:timeout 30;
+            mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ prototypes/ciudad-abierta \"$CARPETA\"; bye"
