@@ -31,6 +31,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           # Conexión cifrada obligatoria, para que la clave no viaje en claro
-          lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "
-            set cmd:fail-exit yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; set net:timeout 30;
-            mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ prototypes/ciudad-abierta \"$CARPETA\"; bye"
+          AJUSTES="set cmd:fail-exit yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; set net:timeout 30"
+          conectar() { lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "$AJUSTES; $1; bye"; }
+          conectar "cls -1 \"$CARPETA\"" > /tmp/lista
+          echo "Conexión correcta. Elementos en la carpeta de destino: $(wc -l < /tmp/lista)"
+          # Si ya hay otra página de inicio que no es la del juego, no se pisa
+          if grep -qE '(^|/)index\.html$' /tmp/lista; then
+            conectar "get \"$CARPETA/index.html\" -o /tmp/inicio.html"
+            grep -q '<title>Ciudad abierta</title>' /tmp/inicio.html || { echo "::error::En la carpeta de destino ya hay otra web (index.html). No se ha subido nada."; exit 1; }
+          fi
+          conectar "mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ prototypes/ciudad-abierta \"$CARPETA\""
+          echo "Juego publicado."
