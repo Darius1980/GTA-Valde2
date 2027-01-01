@@ -110,7 +110,7 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP) => {
         const t = o.coche, rx = -nx * RC + px - c.x, rz = -nz * RC + pz - c.z, wv = (a, x, z) => [a.vx + a.w * z, a.vz - a.w * x], va = wv(c, rx, rz), tx = t ? px - nx * RC - t.x : 0, tz = t ? pz - nz * RC - t.z : 0, vb = t ? wv(t, tx, tz) : [0, 0], vn = (va[0] - vb[0]) * nx + (va[1] - vb[1]) * nz;
         const f = t ? 0.5 : 1; c.x += nx * pen * f; c.z += nz * pen * f; if (t) { t.x -= nx * pen * 0.5; t.z -= nz * pen * 0.5; t.despierto = true; solidos(t); }
         if (vn < 0) { const II = 2.1 * ESC * ESC, ca = rz * nx - rx * nz, cb = tz * nx - tx * nz, j = -vn * 1.18 / (1 + ca * ca / II + (t ? 1 + cb * cb / II : 0)); c.vx += nx * j; c.vz += nz * j; c.w = clamp(c.w + ca * j / II, -3.5, 3.5); c.vx *= 0.985; c.vz *= 0.985; if (t) { t.vx -= nx * j; t.vz -= nz * j; t.w = clamp(t.w - cb * j / II, -3.5, 3.5); } if (vn < -1.2) { golpes.push({ x: px, z: pz, f: clamp(-vn / 12, 0.1, 1) }); c.vcab += clamp(-vn * 0.05, 0, 0.5); } } } }
-    const L = mundo.medio - 11; if (Math.abs(c.x) > L) { c.x = clamp(c.x, -L, L); c.vx = 0; } if (Math.abs(c.z) > L) { c.z = clamp(c.z, -L, L); c.vz = 0; }
+    const L = mundo.limite - 1; if (Math.abs(c.x) > L) { c.x = clamp(c.x, -L, L); c.vx = 0; } if (Math.abs(c.z) > L) { c.z = clamp(c.z, -L, L); c.vz = 0; }
   };
   const mover = (dt, mio, ctl) => { for (const c of lista) if (c === mio) { c.despierto = true; paso(c, ctl, dt); } else if (c.despierto) paso(c, null, dt); };
 
