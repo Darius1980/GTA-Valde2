@@ -36,7 +36,7 @@
 <div id="carga">Cargando…</div>
 <script>
   // ?editor=1 abre el plano para cambiar el pueblo; sin nada, el juego
-  const EDITOR = /[?&]editor=1/.test(location.search), BASE = ['relieve', 'mapa', 'val_santa_maria', 'val_santa_maria_detalle', 'cambios', 'edicion'];
+  const EDITOR = /[?&]editor=1/.test(location.search), BASE = ['relieve', 'mapa', 'val_santa_maria', 'val_santa_maria_detalle', 'capturas', 'cambios', 'edicion'];
   for (const f of EDITOR ? [...BASE, 'editor'] : ['vendor/three', 'config', ...BASE, 'texturas', 'pueblo_texturas', 'pueblo', 'mundo', 'personaje', 'coches', 'cielo', 'mar', 'rastros', 'efectos', 'juego']) document.write(`<script src="${f}.js"><\/script>`);
 </script>
 </body>

@@ -27,6 +27,12 @@ window.EDICION = (() => {
     M.hilos.forEach((h, i) => pon('h' + i, 'cable', { a: 'p' + h[0], b: 'p' + h[1] }));
     M.objetos.forEach((o, i) => pon('o' + i, 'objeto', o)); PLAZA.forEach(([tipo, x, z, rumbo = 0, e], i) => pon('z' + i, 'objeto', { tipo, x, z, rumbo, ...(e ? { e } : {}) }));
     M.bosque.forEach((a, i) => { a.i = i; pon('a' + i, 'arbol', a); });
+    // lo que corrigen las capturas (capturas.js); «antes» guarda lo que había, para no perder los cambios del plano
+    const q = M.capturas; E.idas = new Map(); if (q) {
+      for (const id in q.cambiados) { const e = E.get(id), n = q.cambiados[id]; if (!e) continue; const antes = {}; for (const k in n) antes[k] = e.d[k]; let d = { ...e.d, ...n }; if (e.k === 'casa' && (n.u || n.c) && !n.m) d = medir(d); E.set(id, { id, k: e.k, d, antes: { ...antes, ...(d.m !== e.d.m ? { m: e.d.m, w: e.d.w } : {}) } }); }
+      M.bosque.forEach((a, i) => { if (q.corta.some(([c, especies]) => especies.includes(a.especie) && dentro(c, a.x, a.z))) { E.idas.set('a' + i, E.get('a' + i)); E.delete('a' + i); } });
+      for (const id of q.quitados) { E.idas.set(id, E.get(id)); E.delete(id); } for (const id in q.nuevos) pon(id, q.nuevos[id][0], q.nuevos[id][1]);
+    }
     return E;
   };
 
@@ -34,7 +40,7 @@ window.EDICION = (() => {
   const valido = c => c && c.v === 1 && typeof c === 'object' ? c : null;
   const leer = () => { let l = null; try { l = valido(JSON.parse(localStorage.getItem(CLAVE))); } catch (e) { l = null; } const a = valido(window.CAMBIOS); return !l ? a : !a ? l : l.fecha >= a.fecha ? l : a; };
   const guardar = c => { try { localStorage.setItem(CLAVE, JSON.stringify(c)); return true; } catch (e) { return false; } };
-  const mezclar = (E, c) => { if (!c) return E; const m = new Map(E); for (const id of c.quitados || []) m.delete(id); for (const id in c.cambiados || {}) if (E.has(id)) m.set(id, { id, k: E.get(id).k, d: c.cambiados[id] }); for (const id in c.nuevos || {}) m.set(id, { id, k: c.nuevos[id][0], d: c.nuevos[id][1] }); return m; };
+  const mezclar = (E, c) => { if (!c) return E; const m = new Map(E); for (const id of c.quitados || []) m.delete(id); for (const id in c.cambiados || {}) { const e = E.get(id) || E.idas && E.idas.get(id); if (!e) continue; const d = { ...c.cambiados[id] }; if (e.antes) { const movida = e.k === 'casa' && e.antes.c === undefined && JSON.stringify(d.c) !== JSON.stringify(e.d.c), otra = e.k === 'casa' && d.c.length !== e.d.c.length && !('c' in e.antes && JSON.stringify(d.c) === JSON.stringify(e.antes.c)); for (const k in e.antes) if (JSON.stringify(d[k]) === JSON.stringify(e.antes[k]) && !(otra && (k === 'f' || k === 'capas'))) { if (e.d[k] === undefined) delete d[k]; else d[k] = e.d[k]; } m.set(id, { id, k: e.k, d: movida ? medir(d) : d }); } else m.set(id, { id, k: e.k, d }); } for (const id in c.nuevos || {}) m.set(id, { id, k: c.nuevos[id][0], d: c.nuevos[id][1] }); return m; };
 
   // ---- Casas: medidas que dependen del contorno
   const medir = d => { const [ux, uz] = d.u, U = d.c.map(p => p[0] * ux + p[1] * uz), V = d.c.map(p => -p[0] * uz + p[1] * ux), a = Math.min(...U), b = Math.max(...U), e = Math.min(...V), f = Math.max(...V), u = (a + b) / 2, v = (e + f) / 2; return { ...d, m: [r2(u * ux - v * uz), r2(u * uz + v * ux)], w: [r2(b - a), r2(f - e)] }; };
@@ -52,7 +58,7 @@ window.EDICION = (() => {
     const caja = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
     const casas = [...E.values()].filter(e => e.k === 'casa'), casas0 = [...E0.values()].filter(e => e.k === 'casa'), tocadas = casas0.filter(e => !E.has(e.id) || E.get(e.id).d !== e.d), nuevas = casas.filter(e => !E0.has(e.id) || E0.get(e.id).d !== e.d);
     for (const e of tocadas) celdas(...caja(e.d.c), (x, z) => dentro(e.d.c, x, z) ? 3 : null);
-    const TIPO = { hierba: 0, prado: 1, tierra: 3, hormigon: 4, asfalto: 5 }; M.pintado = c && c.suelo || []; for (const [t, r, p] of M.pintado) { const b = caja(p); celdas(b[0] - r, b[1] - r, b[2] + r, b[3] + r, (x, z) => aLinea(x, z, p) < r ? TIPO[t] : null); }
+    const TIPO = { hierba: 0, prado: 1, tierra: 3, hormigon: 4, asfalto: 5 }; M.pintado = [...(M.suelo || []), ...(c && c.suelo || [])]; for (const [t, r, p] of M.pintado) { const b = caja(p); celdas(b[0] - r, b[1] - r, b[2] + r, b[3] + r, (x, z) => aLinea(x, z, p) < r ? TIPO[t] : null); }
     for (const e of casas) if (tocadas.length || nuevas.length || M.pintado.length) celdas(...caja(e.d.c), (x, z) => e.d.e === 'casa' && dentro(e.d.c, x, z) ? 6 : null);
     const pegado = (l, yo, x, z) => l.some(o => o.id !== yo && o.d.e === 'casa' && dentro(o.d.c, x, z));
     M.cuerpos = casas.map(e => { const d = { ...e.d }, c0 = d.c, es = c0.map(p => alt(R.alturas, ...p)), mia = nuevas.includes(e);

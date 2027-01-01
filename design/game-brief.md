@@ -8,6 +8,8 @@ After play: Va bien lo único le daría más giro, gira poco al mover el volante
 After play: Vale, luego ya haremos ajustes de jugabilidad. Vamos a mejorar la calidad. Vamos a añadir usar estas mejoras, utiliza las que creas más convenientes. (Lista de siete grupos: interiores, paisajes, mar, ciudades, velocidad, personajes y espacio.)
 After play: Vale, ahora vamos a tirar de openstreetmap para las calles, el catastro para las casas, ortofotos detalladas para ver que parte es calle, monte, arboleda, etc... e IGN (instituto geográfico nacional) y lo que se te ocurra para hacer en 3D el pueblo de Val de Santa María (Zamora). Te mando capturas de panoramas de sus calles.
 After play: Está muy muy bien pero hay cosas que no están en el pueblo. la mayoría son muros o historias así. ¿Podríamos hacer un plan donde aparezcan los elementos que ya están creados y yo pueda moverlos añadir más, quitar aquellos que ya no existen, generar relieve bajarlo en otros y así?
+After play: Te voy a pasar más imágenes del pueblo para que vayas adaptando casas.
+After play: revisar manos en el volante en vista primera persona.
 
 **Pitch:** Recorre a pie o en coche, en tercera persona, el pueblo de Val de Santa María (Zamora) en 3D a escala real.
 
@@ -56,6 +58,8 @@ Ninguno todavía: esta primera versión es solo moverse por el mapa. *(inferred 
 - [x] Tres niveles de calidad, con bajada automática si el equipo no llega
 - [x] Val de Santa María: relieve del IGN, calles de OpenStreetMap, 263 edificios del Catastro, árboles medidos con LiDAR y suelo de la ortofoto
 - [x] Plano editable (editor.html): mover, añadir y quitar piezas, relieve y suelo; los cambios van en cambios.js o en el navegador
+- [x] Casas y calles adaptadas a las capturas de Darío (capturas.js): fachadas, tapias, plaza en alto, señales, carretera; encima van los cambios del plano
+- [x] Manos que agarran el volante
 
 ## Keep
 -

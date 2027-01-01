@@ -29,7 +29,7 @@ window.crearTexturas = (cheap) => {
   const huecos = (c, b, k = 0.55) => { const [t, g] = lienzo(b.width, b.height); g.filter = 'blur(7px)'; g.drawImage(b, 0, 0); g.filter = 'none'; const B = g.getImageData(0, 0, b.width, b.height).data, a = b.getContext('2d').getImageData(0, 0, b.width, b.height).data, q = c.getContext('2d'), im = q.getImageData(0, 0, c.width, c.height); for (let i = 0; i < B.length; i += 4) { const f = 1 - Math.max(0, Math.min(0.6, (B[i] - a[i]) / 255 * k * 2)); im.data[i] *= f; im.data[i + 1] *= f; im.data[i + 2] *= f; } q.putImageData(im, 0, 0); };
 
   // Asfalto
-  { const [c, g] = pintar((m, r) => { const v = 92 + (m - 0.5) * 40 + (r - 0.5) * 60 + (rnd() < 0.03 ? 38 : 0); return [v * 1.01, v, v * 0.97]; });
+  { const [c, g] = pintar((m, r) => { const v = 80 + (m - 0.5) * 22 + (r - 0.5) * 30 + (rnd() < 0.02 ? 20 : 0); return [v * 1.01, v, v * 0.97]; });
     const [b, h] = pintar((m, r) => gris(128 + (r - 0.5) * 190));
     for (const [q, col] of [[g, 'rgba(22,22,24,.75)'], [h, 'rgba(20,20,20,.9)']]) { s = 99; q.strokeStyle = col; for (let k = 0; k < 7; k++) { q.lineWidth = R(0.8, 2); q.beginPath(); let x = R(0, N), y = R(0, N), a = R(0, 6.3); q.moveTo(x, y); for (let i = 0; i < 26; i++) { a += R(-0.6, 0.6); x += Math.cos(a) * 8; y += Math.sin(a) * 8; q.lineTo(x, y); } q.stroke(); } }
     T.asfalto = { map: tex(c, 1), normalMap: normales(b, 1.1) }; }

@@ -13,7 +13,10 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   // ---- Relieve: interpolación suave de la rejilla
   const { paso, n, alturas } = MAPA.relieve, H = (i, j) => alturas[clamp(j, 0, n - 1) * n + clamp(i, 0, n - 1)];
   const cub = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-  const relieve = (x, z) => { const u = clamp((x + medio) / paso, 0, n - 1), v = clamp((z + medio) / paso, 0, n - 1), i = Math.min(u | 0, n - 2), j = Math.min(v | 0, n - 2), a = u - i, b = v - j, f = k => cub(H(i - 1, k), H(i, k), H(i + 1, k), H(i + 2, k), a); return cub(f(j - 1), f(j), f(j + 1), f(j + 2), b); };
+  const relieveBase = (x, z) => { const u = clamp((x + medio) / paso, 0, n - 1), v = clamp((z + medio) / paso, 0, n - 1), i = Math.min(u | 0, n - 2), j = Math.min(v | 0, n - 2), a = u - i, b = v - j, f = k => cub(H(i - 1, k), H(i, k), H(i + 1, k), H(i + 2, k), a); return cub(f(j - 1), f(j), f(j + 1), f(j + 2), b); };
+  // terrazas sujetas por un muro (la plaza): un plano que solo cuenta donde queda por encima del terreno
+  const ter = (MAPA.terrazas || []).map(t => ({ ...t, x0: Math.min(...t.c.map(p => p[0])), x1: Math.max(...t.c.map(p => p[0])), z0: Math.min(...t.c.map(p => p[1])), z1: Math.max(...t.c.map(p => p[1])) })), enTer = (c, x, z) => { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if (c[i][1] > z !== c[j][1] > z && x < (c[j][0] - c[i][0]) * (z - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]) r = !r; return r; };
+  const relieve = (x, z) => { let h = relieveBase(x, z); for (const t of ter) if (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1 && enTer(t.c, x, z)) h = Math.max(h, t.y(z)); return h; };
 
   // ---- Calles
   const vias = MAPA.vias.map((v, id) => {
@@ -253,7 +256,7 @@ window.crearMundo = (MAPA, T, CHEAP) => {
     m.poner(mat({ map: T.hormigon.map, roughness: 0.7 })); luz.poner(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.12 }), false); const mBom = new THREE.MeshBasicMaterial({ vertexColors: true }); mBom.userData.solo = true; bombillas = bom.poner(mBom, false); vid.poner(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0.4, envMapIntensity: 1.3, side: THREE.DoubleSide }));
   }
   // ---- Un pueblo real: terreno, casas, tapias y monte los levanta pueblo.js
-  const pueblo = MAPA.pueblo ? window.crearPueblo({ MAPA, T, CHEAP, Malla, mat, lin, solido, relieve, codigo, grupo, medio, viento, faroles, dentro, clamp, lerp }) : null;
+  const pueblo = MAPA.pueblo ? window.crearPueblo({ MAPA, T, CHEAP, Malla, mat, lin, solido, relieve, relieveBase, codigo, grupo, medio, viento, faroles, dentro, clamp, lerp }) : null;
   // ---- Luz de las farolas: un plano de toda la ciudad visto desde arriba (rgb = luz, a = altura del suelo)
   const NL = CHEAP ? 256 : 1024, luzD = new Float32Array(NL * NL * 4), mL = MAPA.tamano / NL; for (let j = 0; j < NL; j++) for (let i = 0; i < NL; i++) luzD[(j * NL + i) * 4 + 3] = alturas[clamp(Math.round((j + 0.5) * mL / paso), 0, n - 1) * n + clamp(Math.round((i + 0.5) * mL / paso), 0, n - 1)];
   const mancha = (x, z, rad, k, f) => { const ci = (x + medio) / mL, cj = (z + medio) / mL, rr = rad / mL; for (let j = Math.max(0, Math.ceil(cj - rr)); j < Math.min(NL, cj + rr); j++) for (let i = Math.max(0, Math.ceil(ci - rr)); i < Math.min(NL, ci + rr); i++) { const d = Math.hypot(i + 0.5 - ci, j + 0.5 - cj) / rr; if (d >= 1) continue; const e = Math.pow(1 - d * d, 2) / (1 + d * d * f), q = (j * NL + i) * 4; luzD[q] += k[0] * e; luzD[q + 1] += k[1] * e; luzD[q + 2] += k[2] * e; } };
