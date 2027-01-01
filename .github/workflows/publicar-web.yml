@@ -1,5 +1,5 @@
 # Sube el juego a la web por FTP con cada cambio en main.
-# Necesita tres secretos en Settings > Secrets and variables > Actions: FTP_SERVIDOR, FTP_USUARIO y FTP_CLAVE.
+# Necesita tres secretos en Settings > Secrets and variables > Actions: FTP_SERVER, FTP_USER y FTP_PASSWORD.
 # Opcional, en la pestaña Variables: FTP_CARPETA (carpeta de destino; si falta, la de entrada del usuario).
 # Mientras no estén puestos, no hace nada. No borra archivos de la web.
 name: Publicar en la web
@@ -16,29 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
-      USUARIO: ${{ secrets.FTP_USUARIO }}
-      LFTP_PASSWORD: ${{ secrets.FTP_CLAVE }}
+      SERVIDOR: ${{ secrets.FTP_SERVER }}
+      USUARIO: ${{ secrets.FTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
       CARPETA: ${{ vars.FTP_CARPETA || '.' }}
     steps:
-      # Dice solo si cada dato existe (true o false), nunca su valor
-      - name: Comprobar qué datos hay
-        run: |
-          echo "FTP_SERVIDOR: secreto=${{ secrets.FTP_SERVIDOR != '' }} variable=${{ vars.FTP_SERVIDOR != '' }}"
-          echo "FTP_USUARIO: secreto=${{ secrets.FTP_USUARIO != '' }} variable=${{ vars.FTP_USUARIO != '' }}"
-          echo "FTP_CLAVE: secreto=${{ secrets.FTP_CLAVE != '' }} variable=${{ vars.FTP_CLAVE != '' }}"
-          echo "Otro nombre SERVIDOR: secreto=${{ secrets.SERVIDOR != '' }} variable=${{ vars.SERVIDOR != '' }}"
-          echo "Otro nombre USUARIO: secreto=${{ secrets.USUARIO != '' }} variable=${{ vars.USUARIO != '' }}"
-          echo "Otro nombre CLAVE: secreto=${{ secrets.CLAVE != '' }} variable=${{ vars.CLAVE != '' }}"
-          echo "Otro nombre FTP_SERVER: secreto=${{ secrets.FTP_SERVER != '' }} variable=${{ vars.FTP_SERVER != '' }}"
-          echo "Otro nombre FTP_HOST: secreto=${{ secrets.FTP_HOST != '' }} variable=${{ vars.FTP_HOST != '' }}"
-          echo "Otro nombre FTP_USER: secreto=${{ secrets.FTP_USER != '' }} variable=${{ vars.FTP_USER != '' }}"
-          echo "Otro nombre FTP_USERNAME: secreto=${{ secrets.FTP_USERNAME != '' }} variable=${{ vars.FTP_USERNAME != '' }}"
-          echo "Otro nombre FTP_PASSWORD: secreto=${{ secrets.FTP_PASSWORD != '' }} variable=${{ vars.FTP_PASSWORD != '' }}"
-          echo "Otro nombre FTP_PASS: secreto=${{ secrets.FTP_PASS != '' }} variable=${{ vars.FTP_PASS != '' }}"
-          echo "Otro nombre FTP_CONTRASENA: secreto=${{ secrets.FTP_CONTRASENA != '' }} variable=${{ vars.FTP_CONTRASENA != '' }}"
-          echo "Otro nombre FTP_SERVIDOR_: secreto=${{ secrets.FTP_SERVIDOR_ != '' }} variable=${{ vars.FTP_SERVIDOR_ != '' }}"
-          echo "Otro nombre FTP_SERVICIO: secreto=${{ secrets.FTP_SERVICIO != '' }} variable=${{ vars.FTP_SERVICIO != '' }}"
       - id: listo
         run: |
           if [ -n "$SERVIDOR" ] && [ -n "$USUARIO" ] && [ -n "$LFTP_PASSWORD" ]; then echo "si=1" >> "$GITHUB_OUTPUT"
