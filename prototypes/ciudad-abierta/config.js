@@ -4,6 +4,7 @@
 // Cada valor ajustable del juego, con value, min, max y step. Distancias en metros, tiempos en segundos.
 window.CONFIG = {
   seed: 1,
+  escala: 0.8,                                                       // tamaño del personaje y de los coches; 1 = medida real
   velocidad_andar: { value: 1.7, min: 0.8, max: 3, step: 0.1 },      // m/s
   velocidad_correr: { value: 5.6, min: 3, max: 10, step: 0.2 },      // m/s
   aceleracion: { value: 9, min: 2, max: 30, step: 0.5 },             // m/s²
