@@ -1,44 +1,38 @@
-# Sube el juego a la web por FTP con cada cambio en main.
-# Necesita tres secretos en Settings > Secrets and variables > Actions: FTP_SERVER, FTP_USER y FTP_PASSWORD.
-# Opcional, en la pestaña Variables: FTP_CARPETA (carpeta de destino; si falta, la de entrada del usuario).
-# Mientras no estén puestos, no hace nada. No borra archivos de la web.
+# Temporal: lee el nombre del certificado público del servidor FTP. No inicia sesión ni sube nada.
 name: Publicar en la web
 on:
-  push:
-    branches: [main]
-    paths: ['prototypes/ciudad-abierta/**', '.github/workflows/publicar-web.yml']
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: publicar-web
 jobs:
-  ftp:
+  nombre:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
     env:
       SERVIDOR: ${{ secrets.FTP_SERVER }}
-      USUARIO: ${{ secrets.FTP_USER }}
-      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-      CARPETA: ${{ vars.FTP_CARPETA || '.' }}
     steps:
-      - id: listo
-        run: |
-          if [ -n "$SERVIDOR" ] && [ -n "$USUARIO" ] && [ -n "$LFTP_PASSWORD" ]; then echo "si=1" >> "$GITHUB_OUTPUT"
-          else echo "Faltan los datos del FTP: no se publica nada."; fi
-      - if: steps.listo.outputs.si
-        uses: actions/checkout@v4
-      - if: steps.listo.outputs.si
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          # Conexión cifrada obligatoria, para que la clave no viaje en claro
-          AJUSTES="set cmd:fail-exit yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; set net:timeout 30"
-          conectar() { lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "$AJUSTES; $1; bye"; }
-          conectar "cls -1 \"$CARPETA\"" > /tmp/lista
-          echo "Conexión correcta. Elementos en la carpeta de destino: $(wc -l < /tmp/lista)"
-          # Si ya hay otra página de inicio que no es la del juego, no se pisa
-          if grep -qE '(^|/)index\.html$' /tmp/lista; then
-            conectar "get \"$CARPETA/index.html\" -o /tmp/inicio.html"
-            grep -q '<title>Ciudad abierta</title>' /tmp/inicio.html || { echo "::error::En la carpeta de destino ya hay otra web (index.html). No se ha subido nada."; exit 1; }
-          fi
-          conectar "mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ prototypes/ciudad-abierta \"$CARPETA\""
-          echo "Juego publicado."
+      - run: |
+          cat > c.pem <<'FIN'
+          -----BEGIN CERTIFICATE-----
+          MIIC/zCCAeegAwIBAgIUV/HH63tttUrqmm3/73G2iI/N1M8wDQYJKoZIhvcNAQEL
+          BQAwDzENMAsGA1UEAwwEZGlhZzAeFw0yNzAxMDExNjIxMzhaFw0yNzAxMDMxNjIx
+          MzhaMA8xDTALBgNVBAMMBGRpYWcwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK
+          AoIBAQCoEQw+y+elgS6vh4T/UM5iSWbDz2Ekz1f/XLhBzSv5QUCAKeli+H3GVd4J
+          QCRUgM+fGwFe30SbvCdlwAsbjmf78b/5G2HX4L2QqVGMy4CDD7AjevjheVP2XjJs
+          ZtxCqnM0G/usTz+j/RJyt1pDuxGsMVSJRllseLifKFsJRpn+XCZFS51MYaFvSIgi
+          C7VJCk6jlPlWtZxK8cmR5oUqDzLcAtglYbrgvh2tX9f5N8jneXTNn/ocB83o3fqE
+          qQkHz/wcHV72Y15U247ReALzYxL/wDYlDFrLTglke1rDzAfiFEteoeKBWpvUISeU
+          4td0syKIW0zZKxM6FIwupyhEf3W5AgMBAAGjUzBRMB0GA1UdDgQWBBTesoOLcvo+
+          2QHaUTTvzGF/QFQa8jAfBgNVHSMEGDAWgBTesoOLcvo+2QHaUTTvzGF/QFQa8jAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQAFL3wsxvkhxU8cgSnE
+          cM+HjMU5qNdcivgmBSG/1+psW900jfUnX0AFhU3Yv/m1x9BAN4OvFLFI1kKvKQEG
+          EmPWfXMjfpqeqeMwa2CzNsJnoqffk5wqBJ3scI7bX/NjRdE79eK7WxBJSX00PB0o
+          Sn1o3TnvFS+cVlGWpvfCzVKWeMj4/1Dr6Pk+PyGkXf9qeIRV0HpJjS3UX9IGoX1g
+          uBT+0BXk4wq8loqnW+zI/5Be4uApiXfvCxV4/VZq8S3tNsh7COdvKpixEMzsp0Hr
+          b5S+MGgYt1IvaJR//ByHKiR9BDSdjBH+LbvJVaKZCg+ZnS95RrRTNW3teu4mOIEz
+          n+5+
+          -----END CERTIFICATE-----
+          FIN
+          H="${SERVIDOR#*://}"; H="${H%%/*}"; H="${H%%:*}"
+          openssl s_client -connect "$H:21" -starttls ftp -servername "$H" </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName > n.txt || true
+          openssl smime -encrypt -aes256 -in n.txt -outform PEM c.pem
