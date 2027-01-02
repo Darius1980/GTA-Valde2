@@ -16,3 +16,11 @@
   note: "Obra derivada. Mantener los créditos visibles en la pantalla de inicio. Las capturas de Street View solo se usaron para mirar; no hay píxeles suyos."
   date: 2027-01-01
   ships: true
+
+- path: personas_movimientos.js, personas_protagonista.js, personas_gente1.js, personas_gente2.js
+  origin: licensed
+  source: {product: Microsoft Rocketbox Avatar Library, url: https://github.com/microsoft/Microsoft-Rocketbox}
+  licence: {id: MIT, file: assets/LICENCIA-ROCKETBOX.md}
+  tool: "fuentes/personas.mjs"
+  date: 2027-01-02
+  ships: true
