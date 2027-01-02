@@ -1,5 +1,5 @@
 # Zona ampliada: 2 km alrededor del pueblo. Genera val_santa_maria_campo.js y campo_foto.js.
-# No toca los datos del centro (val_santa_maria.js). Villanueva de Valrojo sale de la foto aérea y del LiDAR, no del Catastro.
+# No toca los datos del centro (val_santa_maria.js). Las casas son del Catastro; las naves sueltas que quedan fuera de lo descargado, de la foto.
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from leer import *
 import io,base64,random
@@ -7,9 +7,11 @@ from PIL import Image
 from scipy import ndimage as ND
 from shapely import contains_xy,distance,points
 from shapely.strtree import STRtree
+from shapely.ops import split
 Image.MAX_IMAGE_PIXELS=None;random.seed(11);rng=np.random.default_rng(11)
 AQ=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','');L2=2000;YB=800.;PASO=5;N=801
-W=osm();m5=asc('mdt05.asc');s5=asc('mds05.asc');caja=box(-L2,-L2,L2,L2);nucleo=box(-600,-600,600,600)
+# crudo/pueblos lo llena descargar_pueblos.py
+PU=C+'pueblos/';W={i:(t,p,i) for f in(None,PU+'todo_osm_0.osm',PU+'todo_osm_1.osm') for t,p,i in reversed(osm(f))};W=list(W.values());m5=asc('mdt05.asc');s5=asc('mds05.asc');caja=box(-L2,-L2,L2,L2);nucleo=box(-600,-600,600,600)
 def muestra(a,x,z): return ND.map_coordinates(a[0],[(np.asarray(z)-a[2])/a[3]-.5,(np.asarray(x)-a[1])/a[3]-.5],order=1,mode='nearest')
 ej=np.arange(N)*PASO-2000.;X,Z=np.meshgrid(ej,ej);H=muestra(m5,X,Z)-YB;H10=H[::2,::2].copy()
 lineas=lambda g:[p for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>1]
@@ -22,16 +24,7 @@ for t,p,i in W:
   if 'highway' not in t or len(p)<2 or t['highway']=='path': continue
   k={'trunk':'carretera','trunk_link':'carretera','tertiary':'asfalto','residential':'calle'}.get(t['highway'],'camino')
   V.append([k,t.get('name') or ('N-631' if k=='carretera' else ''),LineString(p),bool(t.get('bridge')) and k=='camino'])
-MANO=[('asfalto','Carretera de Otero',o2((495,350),(505,340))[:1]+o1((0,1425),(280,1205),(440,1105),(590,1040),(690,975),(790,970),(880,1010),(965,1030),(1040,1100),(1140,1090),(1290,1015),(1440,965),(1530,960))+[(0,1756),(180,1780),(320,1816),(520,1880),(680,1860),(800,1790),(880,1744)]),
- ('calle','',o1((720,740),(810,820),(905,910),(935,980),(965,1030))),('calle','',o1((838,640),(875,680),(900,715),(935,770),(940,840),(935,920),(935,980))),
- ('calle','',o1((830,832),(935,840),(1010,842),(1110,880),(1200,890),(1300,910),(1440,912),(1500,945),(1530,960))),('calle','',o1((1190,890),(1170,950),(1150,1050),(1140,1090))),
- ('calle','',o1((1040,1100),(1075,1170),(1120,1260),(1145,1360),(1165,1440))),('calle','',o1((775,975),(772,1080),(785,1180),(805,1270),(845,1410),(848,1440))),
- ('camino','',o1((590,1040),(600,1110),(610,1165),(570,1260),(530,1370),(512,1440))),('calle','',o1((595,1075),(680,1082),(770,1078))),
- ('camino','',o1((1140,1090),(1200,1140),(1300,1205),(1420,1270),(1530,1310))+[(-100,1956),(120,1960),(360,1964),(520,1940),(660,1870)]),
- ('calle','',o1((440,715),(500,722),(570,745),(590,725))),('calle','',o1((570,745),(560,780),(590,830),(700,832),(725,848))),('camino','',o1((590,830),(520,840),(430,850),(370,940))),('calle','',o1((590,836),(560,900),(565,960),(598,1030))),
- ('carretera','N-631',[(1000,1804),(1060,1836),(1280,1990),(1296,2001)]),('asfalto','',o3((530,1025),(400,1075),(320,1095),(200,1140),(130,1190),(75,1240),(0,1305))),
- ('carretera','N-631',o3((390,200),(360,165),(332,140),(345,98),(378,0))),('camino','',o3((332,140),(285,155),(265,200),(235,233),(180,222),(130,195),(95,205),(40,270),(0,300))),
- ('camino','',o2((20,122),(245,185),(400,230),(450,290),(490,325))),('camino','',o2((75,0),(20,120),(0,170))),('camino','',[(1242,1300),(1270,1330),(1380,1580),(1480,1610),(1640,1615),(2000,1690)]),('camino','',[(1247,1572),(1460,1700),(1700,1880),(1820,2000)])]
+MANO=[('carretera','N-631',o3((390,200),(360,165),(332,140),(345,98),(378,0))),('camino','',o3((332,140),(285,155),(265,200),(235,233),(180,222),(130,195),(95,205),(40,270),(0,300)))]
 V+=[[k,n,LineString(p),False] for k,n,p in MANO]
 # la N-631 llega en trozos: se unen (y se cierra el hueco del puente, que no está en la descarga) para que su perfil sea continuo
 from shapely.ops import linemerge
@@ -88,7 +81,7 @@ im=Image.open(C+'orto_media.jpg').convert('RGB');a=np.asarray(im).astype(np.floa
 r,g,b=a[...,0],a[...,1],a[...,2];lum=a@np.array([.3,.59,.11],np.float32)
 k=((r-g>22)&(r-b>30)&(r>105)|(r-g>12)&(r-b>18)&(r>95)&(D>2.2))&(D>.8)|(D>2.6)&(abs(r-g)<16)&(r>105)&(g-b<14)
 calles=unary_union([LineString(v['puntos']).buffer(AN[v['tipo']]/2+.4) for v in vias])
-zonas=[box(-1000,1190,-160,1990),box(-1760,-1110,-1560,-985),box(1020,-340,1065,-300),box(-860,-120,-780,-30),box(-920,-960,-820,-820)]
+zonas=[box(-1760,-1110,-1560,-985),box(1020,-340,1065,-300),box(-860,-120,-780,-30),box(-920,-960,-820,-820)]
 ZM=np.zeros((4096,4096),bool)
 for z in zonas:
   x0,z0,x1,z1=[int(q)+2048 for q in z.bounds];yy,xx=np.mgrid[z0:z1,x0:x1];ZM[z0:z1,x0:x1]=~contains_xy(calles,xx-2047.5,yy-2047.5)
@@ -125,6 +118,20 @@ for i,s in enumerate(ND.find_objects(lab)):
   p=np.argwhere(lab[s]==i+1)
   if len(p)>=22: partir(np.c_[p[:,1]+s[1].start-2047.5,p[:,0]+s[0].start-2047.5])
 pol=lambda u,c,l,w:[(c[0]+u[0]*a*l/2-u[1]*b*w/2,c[1]+u[1]*a*l/2+u[0]*b*w/2) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
+def partirCat(p,nivel=0):
+  m=p.minimum_rotated_rectangle
+  if p.area/m.area>.8 or nivel>3 or p.area<30: return [p]
+  c=np.array(p.exterior.coords)[:-1];n=len(c);best=None
+  for i in range(n):
+    a,b,d=c[i-1],c[i],c[(i+1)%n]
+    if (b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0])>=0 if Polygon(c).exterior.is_ccw else (b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0])<=0: continue
+    for v in(b-a,b-d):
+      v=v/(np.hypot(*v)+1e-9);t=[q for q in getattr(split(p,LineString([b-v*.01,b+v*80])),'geoms',[]) if q.area>.5]
+      if len(t)<2 or min(q.area for q in t)<9: continue
+      e=sum(q.minimum_rotated_rectangle.area for q in t)
+      if best is None or e<best[0]: best=(e,t)
+  if best is None or best[0]>m.area*.93: return [p]
+  return [r for q in best[1] for r in partirCat(q,nivel+1)]
 casas=[]
 for u,c,l,w,nv in rect: casas.append((Polygon(pol(u,c,l,w)),u,c,l,w,nv))
 for B_ in cat('edificio','Building').values():
@@ -134,25 +141,48 @@ for B_ in cat('edificio','Building').values():
   if np.hypot(*(c[1]-c[0]))<np.hypot(*(c[2]-c[1])): c=np.roll(c,-1,0)
   l=np.hypot(*(c[1]-c[0]));casas.append((q.simplify(.4),(c[1]-c[0])/l,c.mean(0),l,np.hypot(*(c[2]-c[1])),int(l>24)))
 # ninguna casa pisa una calle: se recorta la parte que invade
+def parte(p):
+  m=p.minimum_rotated_rectangle;c=np.array(m.exterior.coords)[:4]
+  if np.hypot(*(c[1]-c[0]))<np.hypot(*(c[2]-c[1])): c=np.roll(c,-1,0)
+  l=np.hypot(*(c[1]-c[0]));return (c[1]-c[0])/l,c.mean(0),l,np.hypot(*(c[2]-c[1]))
+# Catastro de Villanueva: cada edificio se hace con sus partes, juntando las de igual altura
+EDI=cat('edificio','Building',PU+'villanueva_edificio_*.gml');grupos={}
+for k_,q in cat('parte','BuildingPart',PU+'villanueva_parte_*.gml').items():
+  if q['pl']!='0' and not q['p'].is_empty: grupos.setdefault((k_.split('_part')[0],int(q['pl'] or 1)),[]).append(q['p'])
+ficha={}
+for (ref,pl),ps in sorted(grupos.items()):
+  b_=EDI.get(ref,{});g_=unary_union([q.buffer(.05) for q in ps]).buffer(-.05)
+  for q in getattr(g_,'geoms',[g_]):
+    q=Polygon(q.exterior).simplify(.25)
+    if q.area<9 or b_.get('cond')=='ruin' or not caja.contains(q): continue
+    for w in partirCat(q):
+      u,c,l,w_=parte(w);nv=int(w.area>260 and w_>9);ficha[id(w)]=(ref[11:],pl,b_.get('uso',''),b_.get('ano',''),b_.get('cond',''));casas.append((w,u,c,l,w_,nv,ficha[id(w)]))
 def recorta(q):
   p=q[0].difference(libre) if q[0].intersects(libre) else q[0]
   if p is q[0]: return q
   p=max(getattr(p,'geoms',[p]),key=lambda s:s.area) if not p.is_empty else p
   if p.area<.45*q[0].area or p.area<14: return None
-  p=Polygon(p.exterior).simplify(.5);return (p,)+q[1:]
+  p=Polygon(p.exterior).simplify(.5)
+  return (p,)+(parte(p)+q[5:] if len(q)>6 else q[1:])
 libre=unary_union([LineString(v['puntos']).buffer({'calle':1.9,'camino':1.7}.get(v['tipo'],3.2),join_style=2,cap_style=2) for v in vias]);casas=[q for q in map(recorta,casas) if q]
 casas=[q for q in casas if q[0].area>12 and min(q[3:5])>2.6];T=STRtree([q[0] for q in casas]);cu=[];ejes=unary_union([LineString(v['puntos']) for v in vias]);r2=lambda v:round(float(v),2);quita=set()
 for i,q in enumerate(casas):
   for j in T.query(q[0]):
     if j>i and j not in quita and q[0].intersection(casas[j][0]).area>.35*min(q[0].area,casas[j][0].area): quita.add(i if q[0].area<casas[j][0].area else j)
-for i,(p,u,c,l,w,nv) in enumerate(casas):
+for i,(p,u,c,l,w,nv,*fi) in enumerate(casas):
   if i in quita: continue
-  cc=list(p.exterior.coords)[:-1];x0,z0,x1,z1=p.bounds;s=np.s_[int(z0)+2048:int(z1)+2049,int(x0)+2048:int(x1)+2049];cum=float(np.percentile(D[s],92));kk=.16 if nv else .3;alero=min(6.2,max(2.5,cum+.3-kk*w/2));lados=[]
+  # un vértice repetido rompe los choques
+  cc=list(p.exterior.coords)[:-1];cc=[q for q,o_ in zip(cc,cc[-1:]+cc[:-1]) if math.dist(q,o_)>.15];x0,z0,x1,z1=p.bounds;s=np.s_[int(z0)+2048:int(z1)+2049,int(x0)+2048:int(x1)+2049];cum=float(np.percentile(D[s],92));kk=.16 if nv else .3;alero=min(6.2,max(2.5,cum+.3-kk*w/2));lados=[]
+  if fi:
+    ref,pl,uso,ano,cond=fi[0];alero=min(max(alero,2.35*pl-.1),3*pl+.9)
   for a0,b0 in zip(cc,cc[1:]+cc[:1]):
     md=Point((a0[0]+b0[0])/2,(a0[1]+b0[1])/2);ve=any(j!=i and j not in quita and casas[j][0].distance(md)<.9 for j in T.query(md.buffer(1)));lados.append(2 if ve else 1 if ejes.distance(md)<8 else 0)
-  hs=[alt(x,z) for x,z in cc];col=a[s].reshape(-1,3).mean(0);rojo=col[0]-col[2];viv=int(not nv and p.area>42 and alero>2.6 and (1 in lados or random.random()<.35))
-  te='chapa' if nv and rojo>45 else 'chapaC' if nv else 'ural' if rojo<24 else 'teja2' if rojo>62 else 'teja'
-  cu.append(dict(i=900+len(cu),r='campo%d'%i,c=[[r2(x),r2(z)] for x,z in cc],l=lados,e='casa',y=r2(np.mean(hs)),b=r2(min(hs)),h=r2(alero),p=2 if alero>4.7 else 1,t=te,a='una' if w<4.2 else 'dos',u=[round(float(u[0]),4),round(float(u[1]),4)],m=[r2(c[0]),r2(c[1])],w=[r2(l),r2(w)],k=kk,v=viv,s='gris' if nv else random.choice(['mamp','mamp','mamp','cal','crema','sill','gris','cal'] if viv else ['mamp','mamp','mampg','barro','hueco']),n=random.choice([1900,1925,1940,1965,1985]),q=random.randrange(1<<30)))
+  hs=[alt(x,z) for x,z in cc];yy,xx=np.mgrid[s[0],s[1]];de=contains_xy(p.buffer(-.6),xx-2047.5,yy-2047.5);col=(a[s][de] if de.sum()>5 else a[s].reshape(-1,3)).mean(0);rojo=col[0]-col[2];igl=bool(fi) and p.distance(Point(-581,1727))<1;nv=nv and not igl
+  if fi and col[1]>col[0]+2 and not igl: continue  # corral con hierba, no tejado
+  if igl: alero=6.4
+  viv=int(not nv and p.area>42 and alero>2.6 and (1 in lados or random.random()<.35)) if not fi else int(not igl and uso[:1] in '14' and uso!='' and p.area>30 and cond=='functional')
+  te='teja' if igl else 'chapa' if nv and rojo>45 else 'chapaC' if nv else 'ural' if rojo<24 else 'teja2' if rojo>62 else 'teja'
+  cu.append(dict(i=900+len(cu),r=fi[0][0] if fi else 'campo%d'%i,c=[[r2(x),r2(z)] for x,z in cc],l=lados,e='casa',y=r2(np.mean(hs)),b=r2(min(hs)),h=r2(alero),p=fi[0][1] if fi else 2 if alero>4.7 else 1,t=te,a='una' if w<4.2 else 'dos',u=[round(float(u[0]),4),round(float(u[1]),4)],m=[r2(c[0]),r2(c[1])],w=[r2(l),r2(w)],k=kk,v=viv,s='mamp' if igl else 'gris' if nv else random.choice(['mamp','mamp','mamp','cal','crema','sill','gris','cal'] if viv else ['mamp','mamp','mampg','barro','hueco']),n=int(fi[0][3]) if fi and fi[0][3].isdigit() else random.choice([1900,1925,1940,1965,1985]),q=random.randrange(1<<30)))
 # --- arbolado: altura del LiDAR y oscuro en la foto
 cob=unary_union([Polygon(q['c']).buffer(2.5) for q in cu]+[calles.buffer(1.5),rl.buffer(24),agua.buffer(2)]+[Point(0,0).buffer(1)]);can=s5[0]-m5[0];jj,ii=np.nonzero(can>1.5);xs=s5[1]+(ii+rng.random(len(ii)))*5;zs=s5[2]+(jj+rng.random(len(ii)))*5;ht=can[jj,ii]
 lz=ND.uniform_filter(lum,5)[np.clip(zs+2048,0,4095).astype(int),np.clip(xs+2048,0,4095).astype(int)];dd=np.maximum(abs(xs),abs(zs));ok=(dd>1000)&(dd<1996)&(lz<78)&(ht<22)&~contains_xy(cob,xs,zs);xs,zs,ht,lz=xs[ok],zs[ok],ht[ok],lz[ok];print('arboles posibles',len(xs))
@@ -176,5 +206,5 @@ def tono(S):
 CAB='// PROTOTYPE - NOT FOR PRODUCTION\n// Question: ¿Da gusto recorrer 2 km a la redonda del pueblo real?\n// Date: 2027-01-01\n';b64=lambda a:base64.b64encode(a).decode()
 bf=io.BytesIO();Image.fromarray(tono(fo)).save(bf,'JPEG',quality=68);open(AQ+'campo_foto.js','w').write(CAB+"window.CAMPO_FOTO = 'data:image/jpeg;base64,%s';\n"%b64(bf.getvalue()))
 d=dict(vias=vias,puentes=puentes,ave=ave,agua=[[[r2(x),r2(z)] for x,z in p.exterior.coords[:-1]] for p in aguas],nivel=r2(NIV),cuerpos=cu,alta=alta,baja=[[q for q in l if all(math.hypot(q[0]-v[0],q[1]-v[1])>9 for v in viejos)] for l in baja])
-open(AQ+'val_santa_maria_campo.js','w').write(CAB+"// LA ZONA AMPLIADA (2 km alrededor). La genera fuentes/campo.py; no editar a mano.\n// Relieve, foto y LiDAR: IGN (CC BY 4.0). Calles, vía, embalse y tendidos: OpenStreetMap (ODbL). Casas de Villanueva de Valrojo: deducidas de la foto.\nif (window.MAPA && MAPA.pueblo) MAPA.campo = Object.assign(%s, { lado: 2000, paso: 5, n: %d, resto: '%s', arboles: '%s' });\n"%(json.dumps(d,separators=(',',':'),ensure_ascii=False),N,b64(r8.tobytes()),b64(tr.tobytes())))
+open(AQ+'val_santa_maria_campo.js','w').write(CAB+"// LA ZONA AMPLIADA (2 km alrededor). La genera fuentes/campo.py; no editar a mano.\n// Relieve, foto y LiDAR: IGN (CC BY 4.0). Calles, vía, embalse y tendidos: OpenStreetMap (ODbL). Casas: Dirección General del Catastro; alguna nave suelta, deducida de la foto.\nif (window.MAPA && MAPA.pueblo) MAPA.campo = Object.assign(%s, { lado: 2000, paso: 5, n: %d, resto: '%s', arboles: '%s' });\n"%(json.dumps(d,separators=(',',':'),ensure_ascii=False),N,b64(r8.tobytes()),b64(tr.tobytes())))
 print('casas',len(cu),'vias',len(vias),sum(LineString(v['puntos']).length for v in vias),'puentes',[(p['t'],len(p['p']),p['p'][0],p['p'][-1]) for p in puentes],'arb',len(tr),'alta',[len(q) for q in alta],'baja',[len(q) for q in baja],'KB',[os.path.getsize(AQ+f)//1024 for f in('campo_foto.js','val_santa_maria_campo.js')])

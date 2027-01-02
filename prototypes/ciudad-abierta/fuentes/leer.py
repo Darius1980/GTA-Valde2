@@ -12,12 +12,12 @@ def utm(lat,lon):
   x=k0*N*(A+(1-T+c)*A**3/6+(5-18*T+T*T+72*c-58*ep)*A**5/120)+500000
   y=k0*(M+N*math.tan(p)*(A*A/2+(5-T+9*c+4*c*c)*A**4/24+(61-58*T+T*T+600*c-330*ep)*A**6/720))
   return x-X0,Y0-y
-def osm():
-  r=E.parse(C+'osm.osm').getroot();N={n.get('id'):utm(float(n.get('lat')),float(n.get('lon'))) for n in r.iter('node')}
+def osm(f=None):
+  r=E.parse(f or C+'osm.osm').getroot();N={n.get('id'):utm(float(n.get('lat')),float(n.get('lon'))) for n in r.iter('node')}
   return [({k.get('k'):k.get('v') for k in w.iter('tag')},[N[d.get('ref')] for d in w.findall('nd') if d.get('ref') in N],w.get('id')) for w in r.iter('way')]
-def cat(tipo,tag):
+def cat(tipo,tag,pat=None):
   R={}
-  for f in sorted(glob.glob(C+f'cat_{tipo}_*.gml')):
+  for f in sorted(glob.glob(pat or C+f'cat_{tipo}_*.gml')):
     s=open(f,encoding='utf8',errors='replace').read()
     for m in re.finditer(r'<(?:\w|-)+:'+tag+r' gml:id="([^"]+)">(.*?)</(?:\w|-)+:'+tag+'>',s,re.S):
       i,b=m.groups()
