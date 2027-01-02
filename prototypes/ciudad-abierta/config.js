@@ -9,8 +9,8 @@ window.CONFIG = {
   velocidad_correr: { value: 5.6, min: 3, max: 10, step: 0.2 },      // m/s
   aceleracion: { value: 9, min: 2, max: 30, step: 0.5 },             // m/s²
   giro: { value: 9, min: 2, max: 20, step: 0.5 },                    // rapidez con la que gira el cuerpo
-  salto: { value: 4.1, min: 2, max: 8, step: 0.1 },                  // m/s de impulso
-  gravedad: { value: 12, min: 6, max: 25, step: 0.5 },               // m/s²
+  salto: { value: 4.7, min: 2, max: 8, step: 0.1 },                  // m/s de impulso
+  gravedad: { value: 18, min: 6, max: 30, step: 0.5 },               // m/s²
   camara_distancia: { value: 3.6, min: 1.8, max: 9, step: 0.1 },     // m detrás del personaje
   camara_altura: { value: 1.55, min: 1, max: 2.5, step: 0.05 },      // m, punto al que mira
   camara_hombro: { value: 0.38, min: -1, max: 1, step: 0.02 },       // m a la derecha
@@ -18,6 +18,7 @@ window.CONFIG = {
   coche_velocidad: { value: 125, min: 40, max: 250, step: 5 },       // km/h, punta
   coche_motor: { value: 7.2, min: 2, max: 20, step: 0.2 },           // m/s² al acelerar
   coche_freno: { value: 12, min: 4, max: 25, step: 0.5 },            // m/s² al frenar
+  coche_gravedad: { value: 22, min: 8, max: 40, step: 1 },          // m/s²; más = menos tiempo en el aire tras un bache
   coche_giro: { value: 1, min: 0.4, max: 2, step: 0.05 },            // cuánto gira el volante
   coche_agarre: { value: 1, min: 0.4, max: 2, step: 0.05 },          // menos = derrapa más
   campo_vision_primera: { value: 72, min: 50, max: 100, step: 1 },   // grados, en primera persona

@@ -94,7 +94,7 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP) => {
     c.vx = vf * s + vl * q; c.vz = vf * q - vl * s; c.rumbo = vuelta(c.rumbo + c.w * dt); // la velocidad no gira con el coche: de ahí sale el derrape
     for (let n = 0; n < 2; n++) { c.x += c.vx * dt / 2; c.z += c.vz * dt / 2; choques(c, !!ctl); if (mundo.orilla(c, 0.45)) { c.vx *= 0.9; c.vz *= 0.9; } }
     // Vertical: sigue el suelo y vuela en los cambios de rasante
-    const y0 = c.y; const [ca, al] = apoyar(c, hacia(16, dt)); c.vy -= 9.8 * dt; c.y += c.vy * dt; if (c.y <= c.suelo) { if (c.aire && c.vy < -3) golpes.push({ x: c.x, z: c.z, f: clamp(-c.vy / 9, 0, 0.8) }), c.vcab += 0.5; c.y = c.suelo; c.vy = clamp((c.y - y0) / dt, -12, 9); c.aire = false; } else c.aire = c.y - c.suelo > 0.16;
+    const y0 = c.y; const [ca, al] = apoyar(c, hacia(16, dt)); c.vy -= tune.coche_gravedad * dt; c.y += c.vy * dt; if (c.y <= c.suelo) { if (c.aire && c.vy < -4) golpes.push({ x: c.x, z: c.z, f: clamp(-c.vy / 13, 0, 0.8) }), c.vcab += 0.5; c.y = c.suelo; { const sube = (c.y - y0) / dt; c.vy = clamp(sube > 0 ? sube * 0.45 : sube, -12, 3.5); } c.aire = false; } /* la suspensión se come parte del bote */ else c.aire = c.y - c.suelo > 0.16;
     if (!c.aire) { c.cab = lerp(c.cab, ca, hacia(14, dt)); c.ala = lerp(c.ala, al, hacia(14, dt)); }
     // Balanceo de la carrocería
     c.vcab += (clamp(-c.lonA * 0.006, -0.045, 0.06) - c.cab2) * 95 * dt - c.vcab * 11 * dt; c.cab2 = clamp(c.cab2 + c.vcab * dt, -0.08, 0.08); c.vala += (clamp(c.latA * 0.0055, -0.08, 0.08) - c.ala2) * 95 * dt - c.vala * 11 * dt; c.ala2 = clamp(c.ala2 + c.vala * dt, -0.1, 0.1);

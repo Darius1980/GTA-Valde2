@@ -66,5 +66,6 @@ window.crearCielo = (renderer, escena, CHEAP) => {
     hemi.intensity = lerp(0.2, 0.55, dia); hemi.color.setRGB(lerp(0.3, 0.6, dia), lerp(0.4, 0.72, dia), lerp(0.75, 0.9, dia)); escena.environmentIntensity = lerp(1.3, 1.0, dia); E.expo = lerp(1.9, lerp(1.08, 1.0, sm(3, 28, el)), dia); E.rayos = luna > 0 ? 0.25 : vis * lerp(1.7, 0.8, sm(4, 35, el)); U.uNie.value.set(lerp(0.00032, 0.00024, sm(5, 30, el)), lerp(0.0021, 0.0011, sm(4, 32, el)), 1 / 24); if (conReflejos) reflejos(); };
   let cuenta = 0; const paso = dt => { if (E.t === E.meta) return; const d = E.meta - E.t, v = dt / 4.5; E.t = Math.abs(d) < v ? E.meta : E.t + Math.sign(d) * v; const fin = E.t === E.meta; if (fin && E.t >= 4) { E.t -= 4; E.meta -= 4; } cuenta++; if (fin || cuenta % 3 === 0) poner(E.t, fin || cuenta % 18 === 0); };
   const siguiente = () => { E.meta = Math.floor(E.meta) + 1; return HORAS[E.meta % 4].n; };
-  return { U, vestir, domo, luz, E, poner, paso, siguiente, HORAS, NIEBLA };
+  const rehacer = () => poner(E.t, true); // el móvil puede vaciar la gráfica al pasar a segundo plano
+  return { U, rehacer, vestir, domo, luz, E, poner, paso, siguiente, HORAS, NIEBLA };
 };
