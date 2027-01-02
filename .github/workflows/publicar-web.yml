@@ -30,6 +30,8 @@ jobs:
       - if: steps.listo.outputs.si
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # Un archivo a medio unir rompe el juego: no se publica
+          if grep -rlE '^(<<<<<<<|>>>>>>>) ' prototypes/ciudad-abierta --include=*.js --include=*.html; then echo "::error::Hay archivos a medio unir."; exit 1; fi
           bash prototypes/ciudad-abierta/fuentes/huellas.sh prototypes/ciudad-abierta
           # Conexión cifrada obligatoria, para que la clave no viaje en claro
           AJUSTES="set cmd:fail-exit yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; set net:timeout 30"
