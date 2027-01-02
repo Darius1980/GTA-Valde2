@@ -15,7 +15,8 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   const cub = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
   const relieveCentro = (x, z) => { const u = clamp((x + medio) / paso, 0, n - 1), v = clamp((z + medio) / paso, 0, n - 1), i = Math.min(u | 0, n - 2), j = Math.min(v | 0, n - 2), a = u - i, b = v - j, f = k => cub(H(i - 1, k), H(i, k), H(i + 1, k), H(i + 2, k), a); return cub(f(j - 1), f(j), f(j + 1), f(j + 2), b); };
   // fuera del centro manda la zona ampliada (campo.js)
-  const campo = MAPA.campo ? window.crearCampo(MAPA, relieveCentro) : null, limite = campo ? campo.limite : medio - 10;
+  const campo = MAPA.campo ? window.crearCampo(MAPA, relieveCentro) : null;
+  const ajustar = campo ? campo.ajustar : (x, z, m = 10) => { const L = medio - m; return Math.abs(x) <= L && Math.abs(z) <= L ? null : [clamp(x, -L, L), clamp(z, -L, L)]; }; // el punto, dentro de lo jugable; null si ya lo está
   const relieveBase = campo ? (x, z) => x > medio || x < -medio || z > medio || z < -medio ? campo.altura(x, z) : relieveCentro(x, z) : relieveCentro;
   // terrazas sujetas por un muro (la plaza): un plano que solo cuenta donde queda por encima del terreno
   const ter = (MAPA.terrazas || []).map(t => ({ ...t, x0: Math.min(...t.c.map(p => p[0])), x1: Math.max(...t.c.map(p => p[0])), z0: Math.min(...t.c.map(p => p[1])), z1: Math.max(...t.c.map(p => p[1])) })), enTer = (c, x, z) => { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if (c[i][1] > z !== c[j][1] > z && x < (c[j][0] - c[i][0]) * (z - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]) r = !r; return r; };
@@ -154,7 +155,7 @@ window.crearMundo = (MAPA, T, CHEAP) => {
       if (p.x < o.x0 - r || p.x > o.x1 + r || p.z < o.z0 - r || p.z > o.z1 + r) continue;
       const den = dentro(o.c, p.x, p.z); let b = null; o.c.forEach((a, i) => { const e = o.c[(i + 1) % o.c.length], dx = e[0] - a[0], dz = e[1] - a[1], t = clamp(((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), qx = a[0] + dx * t, qz = a[1] + dz * t, d = Math.hypot(p.x - qx, p.z - qz); if (!b || d < b.d) { const l = Math.hypot(dx, dz); b = { d, qx, qz, nx: dz / l, nz: -dx / l }; } });
       if (den) { p.x = b.qx + b.nx * (r + 0.001); p.z = b.qz + b.nz * (r + 0.001); } else if (b.d < r && b.d > 1e-5) { const k = r / b.d; p.x = b.qx + (p.x - b.qx) * k; p.z = b.qz + (p.z - b.qz) * k; } }
-    orilla(p, 1.1); const lim = limite; p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim);
+    orilla(p, 1.1); const lim = ajustar(p.x, p.z); if (lim) [p.x, p.z] = lim;
   };
   const tapa = (x, y, z) => { if (y < relieve(x, z) + 0.25 || campo && y < campo.nivel + 0.3 && codigo(x, z) === 7 || MAPA.mar && y < MAPA.mar.nivel + 0.45) return true; for (const o of cerca(x, z)) if (o.c && o.grande && y < o.y1 + 0.2 && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return true; return false; };
 
@@ -273,5 +274,5 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   // No se entra en el mar más allá de cierta profundidad
   const orilla = (p, prof) => { if (!MAPA.mar && !(campo && (Math.abs(p.x) > medio || Math.abs(p.z) > medio))) return false; const q = (MAPA.mar || campo).nivel - prof; let t = false; for (let i = 0; i < 6; i++) { const h = relieve(p.x, p.z); if (h >= q) break; const gx = (relieve(p.x + 0.5, p.z) - relieve(p.x - 0.5, p.z)), gz = (relieve(p.x, p.z + 0.5) - relieve(p.x, p.z - 0.5)), g2 = gx * gx + gz * gz + 1e-4, k = Math.min((q - h) / g2, 2 / Math.sqrt(g2)); p.x += gx * k; p.z += gz * k; t = true; } return t; };
   grupo.traverse(o => { o.matrixAutoUpdate = false; });
-  return { Malla, solido, quitar, alrededor, girado, grupo, relieve, suelo, clase, via, choque, orilla, tapa, viento, medio, limite, campo, dentro, mapaLuz, noche, mirar: pueblo ? pueblo.mirar : () => {}, imagenes: pueblo && pueblo.imagenes, listo: pueblo ? pueblo.listo : Promise.resolve() };
+  return { Malla, solido, quitar, alrededor, girado, grupo, relieve, suelo, clase, via, choque, orilla, tapa, viento, medio, ajustar, campo, dentro, mapaLuz, noche, mirar: pueblo ? pueblo.mirar : () => {}, imagenes: pueblo && pueblo.imagenes, listo: pueblo ? pueblo.listo : Promise.resolve() };
 };

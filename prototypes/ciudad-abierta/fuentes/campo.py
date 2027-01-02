@@ -1,4 +1,4 @@
-# Zona ampliada: 2 km alrededor del pueblo. Genera val_santa_maria_campo.js y campo_foto.js.
+# Zona ampliada: 2 km alrededor del pueblo (A) y la de Otero de Bodas (B). Genera val_santa_maria_campo.js, otero_campo.js, campo_foto.js y otero_foto.js.
 # No toca los datos del centro (val_santa_maria.js). Las casas son del Catastro; las naves sueltas que quedan fuera de lo descargado, de la foto.
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from leer import *
@@ -11,9 +11,15 @@ from shapely.ops import split
 Image.MAX_IMAGE_PIXELS=None;random.seed(11);rng=np.random.default_rng(11)
 AQ=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','');L2=2000;YB=800.;PASO=5;N=801
 # crudo/pueblos lo llena descargar_pueblos.py
-PU=C+'pueblos/';W={i:(t,p,i) for f in(None,PU+'todo_osm_0.osm',PU+'todo_osm_1.osm') for t,p,i in reversed(osm(f))};W=list(W.values());m5=asc('mdt05.asc');s5=asc('mds05.asc');caja=box(-L2,-L2,L2,L2);nucleo=box(-600,-600,600,600)
+PU=C+'pueblos/';W={i:(t,p,i) for f in(None,PU+'todo_osm_0.osm',PU+'todo_osm_1.osm',PU+'todo_osm_2.osm') for t,p,i in reversed(osm(f))};W=list(W.values());m5=asc('mdt05.asc');s5=asc('mds05.asc');cA=box(-L2,-L2,L2,L2);BC,BL=(3500,2300),2300;cB=box(BC[0]-BL,BC[1]-BL,BC[0]+BL,BC[1]+BL);caja=unary_union([cA,cB]);nucleo=box(-600,-600,600,600)
 def muestra(a,x,z): return ND.map_coordinates(a[0],[(np.asarray(z)-a[2])/a[3]-.5,(np.asarray(x)-a[1])/a[3]-.5],order=1,mode='nearest')
-ej=np.arange(N)*PASO-2000.;X,Z=np.meshgrid(ej,ej);H=muestra(m5,X,Z)-YB;H10=H[::2,::2].copy()
+# relieve de todo el rectángulo. Fuera de A la malla de 5 m viene en metros enteros: se apoya en la de 25 m, que trae decimales
+NX,NZ=1561,1321;ex_=np.arange(NX)*PASO-2000.;ez_=np.arange(NZ)*PASO-2000.;X,Z=np.meshgrid(ex_,ez_);m25=asc('mdt25.asc')
+def cubica(a,x,z): return ND.map_coordinates(a[0],[(z-a[2])/a[3]-.5,(x-a[1])/a[3]-.5],order=3,mode='nearest')
+t5=(np.asarray(Image.open(PU+'todo_mdt05.tif')).astype(float),-2000.,-2000.,5.);b25=cubica(m25,X,Z);H=b25+ND.gaussian_filter(muestra(t5,X,Z)-b25,2)
+enA=(abs(X)<=L2)&(abs(Z)<=L2);viejo=muestra(m5,X,Z);cx_,cz_=np.clip(X,-L2,L2),np.clip(Z,-L2,L2);dA=np.hypot(X-cx_,Z-cz_);fa=np.clip(1-dA/200,0,1);fa=fa*fa*(3-2*fa)
+ia=((cz_+2000)/5).round().astype(int),((cx_+2000)/5).round().astype(int);H=np.where(enA,viejo,H+(viejo[ia]-H[ia])*fa)-YB
+mT=(H+YB,-2002.5,-2002.5,5.);H10=H[:N,:N][::2,::2].copy()
 lineas=lambda g:[p for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>1]
 o1=lambda *p:[(-1000+a/1.8,1200+b/1.8) for a,b in p]
 o2=lambda *p:[(a*2-2000,1300+b*2) for a,b in p]
@@ -35,7 +41,7 @@ agua=unary_union([Polygon(p).buffer(0) for t,p,i in W if t.get('natural')=='wate
 aguas=[p for p in getattr(agua,'geoms',[agua]) if p.area>2000];agua=unary_union(aguas);NIV=784.0-YB+.1
 # --- perfil suavizado de una línea
 def perfil(l,sg=12):
-  n=max(3,int(l.length/4)+1);e=np.linspace(0,l.length,n);P=np.array([l.interpolate(q).coords[0] for q in e]);y=muestra(m5,P[:,0],P[:,1])-YB;return e,P,y,ND.gaussian_filter1d(y,sg/(l.length/(n-1)),mode='nearest')
+  n=max(3,int(l.length/4)+1);e=np.linspace(0,l.length,n);P=np.array([l.interpolate(q).coords[0] for q in e]);y=muestra(mT,P[:,0],P[:,1])-YB;return e,P,y,ND.gaussian_filter1d(y,sg/(l.length/(n-1)),mode='nearest')
 vias=[];puentes=[];fij=[]  # fij: (puntos, alturas, semiancho)
 for k,nom,l,pu in V:
   for q in lineas(l.intersection(caja)):
@@ -61,8 +67,8 @@ R=[LineString(p if p[0][0]>p[-1][0] else p[::-1]) for t,p,i in W if t.get('railw
 A,B=R[0],R[1];cen=[]
 for e in np.arange(0,A.length,20).tolist()+[A.length]:
   a=A.interpolate(e);b=B.interpolate(B.project(a));cen.append(((a.x+b.x)/2,(a.y+b.y)/2))
-cen.append((-1196-565,-2000-500));rl=LineString(cen).intersection(box(-2700,-2500,2700,2500));e,P,y,ys=perfil(rl,40)  # sigue fuera de la zona, para que no acabe a la vista
-m25=asc('mdt25.asc');m25=(ND.gaussian_filter(m25[0],.8),)+m25[1:];f_=np.clip((P[:,0]-1900)/100,0,1);y=y*(1-f_)+(muestra(m25,P[:,0],P[:,1])-YB)*f_;ys=ND.gaussian_filter1d(y,10,mode='nearest')
+cen.append((-1196-565,-2000-500));rl=LineString(cen).intersection(box(-2700,-2500,6500,2500));e,P,y,ys=perfil(rl,40)  # sigue fuera de la zona, para que no acabe a la vista
+m25=(ND.gaussian_filter(m25[0],.8),)+m25[1:];f_=np.clip((P[:,0]-5700)/100,0,1);y=y*(1-f_)+(muestra(m25,P[:,0],P[:,1])-YB)*f_;ys=ND.gaussian_filter1d(y,10,mode='nearest')
 iv=next(i for i in range(len(e)) if P[i][0]<-1000);pen=np.polyfit(e[iv-110:iv-10],y[iv-110:iv-10],1);print('pendiente AVE',pen[0],'viaducto desde',P[iv]);ys[iv-10:]=pen[0]*e[iv-10:]+pen[1];ys=ND.gaussian_filter1d(ys,4,mode='nearest')
 fij.append((P[:iv],ys[:iv],8.5));ave=dict(iv=iv,p=[[round(float(P[i][0]),2),round(float(P[i][1]),2),round(float(ys[i]),2)] for i in range(len(e))])
 # --- explanar carreteras y vía; excavar el fondo del embalse
@@ -72,10 +78,20 @@ for P_,y_,hw in fij:
   if len(P_)<2: continue
   d,i=cKDTree(P_).query(np.c_[X.ravel(),Z.ravel()],distance_upper_bound=hw+9,workers=-1);ok=np.isfinite(d);w=np.clip(1-(d[ok]-hw-1)/7,0,1);w=w*w*(3-2*w);f=np.flatnonzero(ok);mas=w>pes.ravel()[f];f=f[mas];pes.ravel()[f]=w[mas];obj.ravel()[f]=y_[i[ok][mas]]
 dc=np.maximum(abs(X),abs(Z));pes*=np.clip((dc-610)/80,0,1);H=H*(1-pes)+obj*pes
-den=contains_xy(agua,X,Z);borde=distance(points(X[den],Z[den]),agua.boundary);H[den]=np.minimum(H[den],NIV-.1-np.minimum(6,borde*.3));fu=~den&(dc<2000);H[fu]=np.maximum(H[fu],NIV+.12)
-res=H-ND.zoom(H10,1,order=1).repeat(1) if False else None
+den=contains_xy(agua,X,Z);borde=distance(points(X[den],Z[den]),agua.boundary);H[den]=np.minimum(H[den],NIV-.1-np.minimum(6,borde*.3));fu=~den&enA&(dc<2000);H[fu]=np.maximum(H[fu],NIV+.12)
+HT=H;H=HT[:N,:N]
 u=np.arange(N)/2.;H10i=ND.map_coordinates(np.round(H10*20)/20,np.meshgrid(u,u,indexing='ij'),order=1);res=H-H10i;print('residuo',np.percentile(res,[0,1,50,99,100]));r8=np.clip(np.round(res*12),-127,127).astype(np.int8);Hf=H10i+r8/12.
-alt=lambda x,z:float(ND.map_coordinates(Hf,[[(z+2000)/5],[(x+2000)/5]],order=1,mode='nearest')[0])
+nB=2*BL//5+1;i0=(BC[0]-BL+2000)//5;j0=(BC[1]-BL+2000)//5;HB=HT[j0:j0+nB,i0:i0+nB];hb20=np.round(HB[::4,::4]*20).astype('<i2');u=np.arange(nB)/4.
+HBi=ND.map_coordinates(hb20/20.,np.meshgrid(u,u,indexing='ij'),order=1);rB=np.clip(np.round((HB-HBi)*12),-127,127).astype(np.int8);print('residuo B',np.abs(HB-HBi).max())
+HT[j0:j0+nB,i0:i0+nB]=HBi+rB/12.;HT[:N,:N]=Hf
+alt=lambda x,z:float(ND.map_coordinates(HT,[[(z+2000)/5],[(x+2000)/5]],order=1,mode='nearest')[0])
+# foto de B a 1 m
+def fotoB():
+  m=Image.new('RGB',(4608,4608));ox,oz=BC[0]-2304,BC[1]-2304
+  for x in range(-2000,6500,1700):
+    for z in range(-2000,4600,1650): m.paste(Image.open(PU+f'todo_foto_{x}_{z}.jpg').convert('RGB'),(x-ox,z-oz))
+  return m
+imB=fotoB();aB=np.asarray(imB).astype(np.float32);OB=(BC[0]-2304,BC[1]-2304)
 # --- casas: tejados de la foto, con altura del LiDAR
 im=Image.open(C+'orto_media.jpg').convert('RGB');a=np.asarray(im).astype(np.float32);D=np.zeros((4096,4096),np.float32);D[48:4048,48:4048]=ND.zoom(s5[0]-m5[0],5,order=1)
 r,g,b=a[...,0],a[...,1],a[...,2];lum=a@np.array([.3,.59,.11],np.float32)
@@ -145,9 +161,9 @@ def parte(p):
   m=p.minimum_rotated_rectangle;c=np.array(m.exterior.coords)[:4]
   if np.hypot(*(c[1]-c[0]))<np.hypot(*(c[2]-c[1])): c=np.roll(c,-1,0)
   l=np.hypot(*(c[1]-c[0]));return (c[1]-c[0])/l,c.mean(0),l,np.hypot(*(c[2]-c[1]))
-# Catastro de Villanueva: cada edificio se hace con sus partes, juntando las de igual altura
-EDI=cat('edificio','Building',PU+'villanueva_edificio_*.gml');grupos={}
-for k_,q in cat('parte','BuildingPart',PU+'villanueva_parte_*.gml').items():
+# Catastro de los pueblos: cada edificio se hace con sus partes, juntando las de igual altura
+EDI=cat('edificio','Building',PU+'*_edificio_*.gml');grupos={}
+for k_,q in cat('parte','BuildingPart',PU+'*_parte_*.gml').items():
   if q['pl']!='0' and not q['p'].is_empty: grupos.setdefault((k_.split('_part')[0],int(q['pl'] or 1)),[]).append(q['p'])
 ficha={}
 for (ref,pl),ps in sorted(grupos.items()):
@@ -172,12 +188,13 @@ for i,q in enumerate(casas):
 for i,(p,u,c,l,w,nv,*fi) in enumerate(casas):
   if i in quita: continue
   # un vértice repetido rompe los choques
-  cc=list(p.exterior.coords)[:-1];cc=[q for q,o_ in zip(cc,cc[-1:]+cc[:-1]) if math.dist(q,o_)>.15];x0,z0,x1,z1=p.bounds;s=np.s_[int(z0)+2048:int(z1)+2049,int(x0)+2048:int(x1)+2049];cum=float(np.percentile(D[s],92));kk=.16 if nv else .3;alero=min(6.2,max(2.5,cum+.3-kk*w/2));lados=[]
+  enB=not cA.contains(p.centroid);a_,ox,oz=(aB,-OB[0],-OB[1]) if enB else (a,2048,2048)
+  cc=list(p.exterior.coords)[:-1];cc=[q for q,o_ in zip(cc,cc[-1:]+cc[:-1]) if math.dist(q,o_)>.15];x0,z0,x1,z1=p.bounds;s=np.s_[int(z0)+oz:int(z1)+oz+1,int(x0)+ox:int(x1)+ox+1];cum=0 if enB else float(np.percentile(D[s],92));kk=.16 if nv else .3;alero=min(6.2,max(2.5,cum+.3-kk*w/2));lados=[]
   if fi:
-    ref,pl,uso,ano,cond=fi[0];alero=min(max(alero,2.35*pl-.1),3*pl+.9)
+    ref,pl,uso,ano,cond=fi[0];alero=2.75*pl+.2+.5*((i*7919%100)/100-.4) if enB else min(max(alero,2.35*pl-.1),3*pl+.9)
   for a0,b0 in zip(cc,cc[1:]+cc[:1]):
     md=Point((a0[0]+b0[0])/2,(a0[1]+b0[1])/2);ve=any(j!=i and j not in quita and casas[j][0].distance(md)<.9 for j in T.query(md.buffer(1)));lados.append(2 if ve else 1 if ejes.distance(md)<8 else 0)
-  hs=[alt(x,z) for x,z in cc];yy,xx=np.mgrid[s[0],s[1]];de=contains_xy(p.buffer(-.6),xx-2047.5,yy-2047.5);col=(a[s][de] if de.sum()>5 else a[s].reshape(-1,3)).mean(0);rojo=col[0]-col[2];igl=bool(fi) and p.distance(Point(-581,1727))<1;nv=nv and not igl
+  hs=[alt(x,z) for x,z in cc];yy,xx=np.mgrid[s[0],s[1]];de=contains_xy(p.buffer(-.6),xx-ox+.5,yy-oz+.5);col=(a_[s][de] if de.sum()>5 else a_[s].reshape(-1,3)).mean(0);rojo=col[0]-col[2];igl=bool(fi) and p.distance(Point(-581,1727))<1;nv=nv and not igl
   if fi and col[1]>col[0]+2 and not igl: continue  # corral con hierba, no tejado
   if igl: alero=6.4
   viv=int(not nv and p.area>42 and alero>2.6 and (1 in lados or random.random()<.35)) if not fi else int(not igl and uso[:1] in '14' and uso!='' and p.area>30 and cond=='functional')
@@ -187,15 +204,21 @@ for i,(p,u,c,l,w,nv,*fi) in enumerate(casas):
 cob=unary_union([Polygon(q['c']).buffer(2.5) for q in cu]+[calles.buffer(1.5),rl.buffer(24),agua.buffer(2)]+[Point(0,0).buffer(1)]);can=s5[0]-m5[0];jj,ii=np.nonzero(can>1.5);xs=s5[1]+(ii+rng.random(len(ii)))*5;zs=s5[2]+(jj+rng.random(len(ii)))*5;ht=can[jj,ii]
 lz=ND.uniform_filter(lum,5)[np.clip(zs+2048,0,4095).astype(int),np.clip(xs+2048,0,4095).astype(int)];dd=np.maximum(abs(xs),abs(zs));ok=(dd>1000)&(dd<1996)&(lz<78)&(ht<22)&~contains_xy(cob,xs,zs);xs,zs,ht,lz=xs[ok],zs[ok],ht[ok],lz[ok];print('arboles posibles',len(xs))
 o=rng.permutation(len(xs))[:40000];xs,zs,ht,lz=xs[o],zs[o],ht[o],lz[o];gz=a[np.clip(zs+2048,0,4095).astype(int),np.clip(xs+2048,0,4095).astype(int)];vg=gz[:,1]-(gz[:,0]+gz[:,2])/2;es=np.where((ht>7)&(vg>6),np.where(rng.random(len(xs))<.5,2,1),np.where(rng.random(len(xs))<.72,0,1));tr=np.stack([xs*10,zs*10,np.clip(ht*1.1,2.6,15)*10,es],-1).round().astype('<i2')
+def arbolB():
+  cobB=unary_union([Polygon(q['c']).buffer(3) for q in cu if not cA.contains(Point(q['m']))]+[calles.buffer(2),rl.buffer(24),agua.buffer(2)]);lB=ND.uniform_filter(aB@np.array([.3,.59,.11],np.float32),5);g=np.arange(0,2*BL,6.5)
+  x,z=np.meshgrid(g,g);x=x.ravel()+rng.random(x.size)*6.5+BC[0]-BL;z=z.ravel()+rng.random(z.size)*6.5+BC[1]-BL;i_,j_=(z-OB[1]).astype(int),(x-OB[0]).astype(int);l_=lB[i_,j_];grupo=ND.uniform_filter(lB,25)[i_,j_]
+  ok=(l_<66)&~((abs(x)<1990)&(abs(z)<1990))&(x<BC[0]+BL-4)&(z<BC[1]+BL-4)&(z>BC[1]-BL+4)&(x>BC[0]-BL+4);x,z,l_,grupo,i_,j_=[q[ok] for q in(x,z,l_,grupo,i_,j_)];ok=~contains_xy(cobB,x,z);x,z,l_,grupo,i_,j_=[q[ok] for q in(x,z,l_,grupo,i_,j_)];print('arboles B posibles',len(x))
+  o=rng.permutation(len(x))[:34000];x,z,l_,grupo,c_=x[o],z[o],l_[o],grupo[o],aB[i_[o],j_[o]];v_=c_[:,1]-(c_[:,0]+c_[:,2])/2;h_=np.where(grupo<60,4+rng.random(len(x))*5,2.6+rng.random(len(x))*3);e_=np.where((v_>6)&(grupo<62),np.where(rng.random(len(x))<.5,2,1),np.where(rng.random(len(x))<.72,0,1))
+  return np.stack([(x-BC[0])*10,(z-BC[1])*10,h_*10,e_],-1).round().astype('<i2')
+trB=arbolB()
 # --- líneas eléctricas
-T_=E.parse(C+'osm.osm').getroot();nd={n.get('id'):utm(float(n.get('lat')),float(n.get('lon'))) for n in T_.iter('node')};alta=[];baja=[]
+alta=[];baja=[]
 viejos=json.JSONDecoder().raw_decode(open(AQ+'val_santa_maria.js').read().split('const M = ',1)[1])[0]['postes']
-for w in T_.iter('way'):
-  tg={k.get('k'):k.get('v') for k in w.findall('tag')}
+for tg,pw,_ in W:
   if tg.get('power') not in('line','minor_line'): continue
   act=[]
-  for q in [nd[q.get('ref')] for q in w.findall('nd') if q.get('ref') in nd]+[(9e9,0)]:
-    if max(map(abs,q))<1985: act.append([r2(q[0]),r2(q[1])])
+  for q in list(pw)+[(9e9,0)]:
+    if caja.buffer(-15).contains(Point(q)): act.append([r2(q[0]),r2(q[1])])
     else:
       if len(act)>1: (alta if tg['power']=='line' else baja).append(act)
       act=[]
@@ -204,7 +227,12 @@ fo=a.copy();fo[1460:2636,1460:2636]=ND.uniform_filter(fo[1460:2636,1460:2636],(6
 def tono(S):
   x=(S/255)**2.2;gr=(x[...,1]-(x[...,0]+x[...,2])*.5)/(x.mean(-1)+1e-4);vd=ND.gaussian_filter(np.clip((gr-.10)/.25,0,1),2)[...,None];lu=(x@np.array([.3,.59,.11],np.float32));bri=np.clip((lu-.25)/.2,0,1)[...,None];y_=np.stack([lu*1.95,lu*1.55,lu*.86],-1)*(1-vd)+np.stack([x[...,0]*1.5,x[...,1]*1.45,x[...,2]*.75],-1)*vd;y_=y_*(1-bri)+np.stack([.27+lu*.2,.222+lu*.165,.15+lu*.11],-1)*bri;return (np.clip(y_*1.25,0,1)**(1/2.2)*255).astype(np.uint8)
 CAB='// PROTOTYPE - NOT FOR PRODUCTION\n// Question: ¿Da gusto recorrer 2 km a la redonda del pueblo real?\n// Date: 2027-01-01\n';b64=lambda a:base64.b64encode(a).decode()
-bf=io.BytesIO();Image.fromarray(tono(fo)).save(bf,'JPEG',quality=68);open(AQ+'campo_foto.js','w').write(CAB+"window.CAMPO_FOTO = 'data:image/jpeg;base64,%s';\n"%b64(bf.getvalue()))
+jpg=lambda i_,c_:(lambda f:(i_.save(f,'JPEG',quality=c_),'data:image/jpeg;base64,'+b64(f.getvalue()))[1])(io.BytesIO())
+for f_,a_ in(('campo_foto',fo),('otero_foto',aB)): open(AQ+f_+'.js','w').write(CAB+"(window.CAMPO_FOTOS = window.CAMPO_FOTOS || {}).%s = '%s';\n"%(f_,jpg(Image.fromarray(tono(a_)),68)))
+# la foto de B que se ve siempre: 2048 puntos, con el mismo color que la de A
+x=(np.asarray(imB.resize((2048,2048),Image.LANCZOS)).astype(np.float32)/255)**2.2;l=x@np.array([.3,.59,.11],np.float32);g=np.clip(((x[...,1]-(x[...,0]+x[...,2])*.5)/(x.mean(-1)+1e-4)-.02)/.25,0,1)[...,None]
+y=np.stack([l*1.75,l*1.45,l*.85],-1)*(1-g)+np.stack([x[...,0]*1.35,x[...,1]*1.4,x[...,2]*.8],-1)*g;medB=Image.fromarray((np.clip(y*1.2,0,1)**(1/2.2)*255).astype(np.uint8))
+open(AQ+'otero_campo.js','w').write(CAB.replace('2027-01-01','2027-01-02')+"// LA ZONA DE OTERO DE BODAS: relieve, arbolado y foto. La genera fuentes/campo.py; no editar a mano. Calles y casas van en val_santa_maria_campo.js.\n// Relieve y foto: IGN (CC BY 4.0).\nif (window.MAPA && MAPA.campo) MAPA.campo.zonas = [{ cx: %d, cz: %d, lado: %d, n: %d, ancho: 4608, foto: 'otero_foto', gruesa: '%s', resto: '%s', arboles: '%s', media: '%s' }];\n"%(*BC,BL,nB,b64(hb20.tobytes()),b64(rB.tobytes()),b64(trB.tobytes()),jpg(medB,76)))
 d=dict(vias=vias,puentes=puentes,ave=ave,agua=[[[r2(x),r2(z)] for x,z in p.exterior.coords[:-1]] for p in aguas],nivel=r2(NIV),cuerpos=cu,alta=alta,baja=[[q for q in l if all(math.hypot(q[0]-v[0],q[1]-v[1])>9 for v in viejos)] for l in baja])
 open(AQ+'val_santa_maria_campo.js','w').write(CAB+"// LA ZONA AMPLIADA (2 km alrededor). La genera fuentes/campo.py; no editar a mano.\n// Relieve, foto y LiDAR: IGN (CC BY 4.0). Calles, vía, embalse y tendidos: OpenStreetMap (ODbL). Casas: Dirección General del Catastro; alguna nave suelta, deducida de la foto.\nif (window.MAPA && MAPA.pueblo) MAPA.campo = Object.assign(%s, { lado: 2000, paso: 5, n: %d, resto: '%s', arboles: '%s' });\n"%(json.dumps(d,separators=(',',':'),ensure_ascii=False),N,b64(r8.tobytes()),b64(tr.tobytes())))
 print('casas',len(cu),'vias',len(vias),sum(LineString(v['puntos']).length for v in vias),'puentes',[(p['t'],len(p['p']),p['p'][0],p['p'][-1]) for p in puentes],'arb',len(tr),'alta',[len(q) for q in alta],'baja',[len(q) for q in baja],'KB',[os.path.getsize(AQ+f)//1024 for f in('campo_foto.js','val_santa_maria_campo.js')])
