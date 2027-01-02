@@ -26,11 +26,11 @@ window.VERSION = (() => {
     @media (max-height: 560px), (max-width: 620px) { #version header { padding: 16px 20px 8px; } #version h2 { font-size: 24px; } #version header p, #version ul { font-size: 15px; } #version .lista { padding: 0 20px; } #version footer { padding: 12px 20px 16px; } }`);
   const dial = nuevo('dialog'); dial.id = 'version'; const cab = nuevo('header'), tit = nuevo('h2'), sub = nuevo('p'), lista = nuevo('div', '', 'lista'), pie = nuevo('footer'), si = nuevo('button'), no = nuevo('button', '', 'otro'), chip = nuevo('button'); tit.id = 'version-titulo'; dial.setAttribute('aria-labelledby', tit.id); lista.tabIndex = 0; si.type = no.type = chip.type = 'button'; chip.id = 'chip'; chip.hidden = true;
   cab.append(tit, sub); pie.append(si, no); dial.append(cab, lista, pie); document.head.append(css); document.body.append(dial, chip);
-  let alSi = null, reloj = 0;
+  let alSi = null, reloj = 0, saludo = false; // saludo: la ventana abierta es la de novedades al entrar, y una actualización la sustituye
   const cerrar = () => { if (dial.open && !si.disabled) dial.close(); };
-  dial.addEventListener('close', () => { V.abierta = false; }); dial.addEventListener('cancel', e => { if (si.disabled) e.preventDefault(); });
+  dial.addEventListener('close', () => { V.abierta = saludo = false; proponer(); }); dial.addEventListener('cancel', e => { if (si.disabled) e.preventDefault(); });
   si.addEventListener('click', () => alSi && alSi()); no.addEventListener('click', cerrar);
-  const abrir = (titulo, texto, versiones, boton, hacer, otro) => { tit.textContent = titulo; sub.textContent = texto; sub.hidden = !texto; lista.replaceChildren(...versiones.map(v => { const s = nuevo('section'), h = nuevo('h3', `${v.version} · ${v.titulo}`), u = nuevo('ul'); h.append(nuevo('small', String(v.fecha).split('-').reverse().join('/'))); u.append(...v.cambios.map(c => nuevo('li', c))); s.append(h, u); return s; })); lista.hidden = !versiones.length; si.textContent = boton; alSi = hacer; no.textContent = otro || ''; no.hidden = !otro; chip.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); if (!dial.open) dial.showModal(); V.abierta = true; lista.scrollTop = 0; si.focus(); };
+  const abrir = (titulo, texto, versiones, boton, hacer, otro) => { tit.textContent = titulo; sub.textContent = texto; sub.hidden = !texto; lista.replaceChildren(...versiones.map(v => { const s = nuevo('section'), h = nuevo('h3', `${v.version} · ${v.titulo}`), u = nuevo('ul'); h.append(nuevo('small', String(v.fecha).split('-').reverse().join('/'))); u.append(...v.cambios.map(c => nuevo('li', c))); s.append(h, u); return s; })); lista.hidden = !versiones.length; si.textContent = boton; alSi = hacer; no.textContent = otro || ''; no.hidden = !otro; saludo = false; chip.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); if (!dial.open) dial.showModal(); V.abierta = true; lista.scrollTop = 0; si.focus(); };
   // Con la ventana abierta el teclado es suyo: el juego no oye nada
   for (const t of ['keydown', 'keyup']) addEventListener(t, e => { if (V.abierta) e.stopImmediatePropagation(); else if (t === 'keydown' && e.code === 'KeyU' && V.pendiente && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) ofrecer(); }, true);
   V.boton = ok => { if (ok || no.hidden) si.click(); else no.click(); }; // para el mando
@@ -45,7 +45,7 @@ window.VERSION = (() => {
   chip.addEventListener('click', ofrecer);
   for (const b of document.querySelectorAll('.b-version')) b.addEventListener('click', e => { e.stopPropagation(); if (V.pendiente) ofrecer(); else historial(); });
   // En los menús se abre sola una vez; jugando no se corta la partida: sale un aviso y espera a la pausa
-  const proponer = () => { const p = V.pendiente; if (!p || p.visto || V.abierta || callado) return; if (!jugando()) { if (p.version) ofrecer(); } else if (!p.avisado) { p.avisado = true; const c = window.CONTROLES && CONTROLES.uso; avisar((p.version ? `Ya está la versión ${p.version}` : 'Hay cambios nuevos') + (c === 'tactil' ? ': toca aquí' : c === 'mando' ? ': la tienes en la pausa' : ': pulsa U'), 15, true); } };
+  const proponer = () => { const p = V.pendiente; if (!p || p.visto || V.abierta && !saludo || callado) return; if (!jugando()) { if (p.version) ofrecer(); } else if (!p.avisado) { p.avisado = true; const c = window.CONTROLES && CONTROLES.uso; avisar((p.version ? `Ya está la versión ${p.version}` : 'Hay cambios nuevos') + (c === 'tactil' ? ': toca aquí' : c === 'mando' ? ': la tienes en la pausa' : ': pulsa U'), 15, true); } };
   new MutationObserver(proponer).observe(document.body, { attributes: true, attributeFilter: ['data-modo'] });
 
   // ---- Buscar otra publicación: al entrar, cada cinco minutos y al volver a la pestaña
@@ -67,7 +67,7 @@ window.VERSION = (() => {
   const pedida = lee('sessionStorage', K), vista = lee('localStorage', K); pon('sessionStorage', K, null);
   if (ACTUAL && !callado) {
     if (pedida && HUELLA && pedida !== HUELLA) { entrada = false; fetch('version.txt', { cache: 'no-store' }).then(r => r.text()).then(t => { if (t.trim() !== HUELLA) abrir('Todavía no se puede actualizar', `La web sigue dando la versión ${ACTUAL}. Prueba otra vez dentro de unos minutos.`, [], 'Seguir jugando', cerrar); }).catch(() => {}); ultima = Date.now(); }
-    else { if (pedida) { const t = setInterval(() => { if (cargando()) return; clearInterval(t); avisar(`Actualizado: ya tienes la versión ${ACTUAL}`, 8, false); }, 300); } else if (vista !== ACTUAL) { const l = vista ? LISTA.filter(v => mayor(v.version, vista)) : LISTA.slice(0, 1); if (l.length) abrir(`Esta es la versión ${ACTUAL}`, vista ? `La última vez jugaste a la ${vista}. Esto es lo nuevo:` : 'Esto es lo nuevo:', l, 'Entendido', cerrar); } pon('localStorage', K, ACTUAL); }
+    else { if (pedida) { const t = setInterval(() => { if (cargando()) return; clearInterval(t); avisar(`Actualizado: ya tienes la versión ${ACTUAL}`, 8, false); }, 300); } else if (vista !== ACTUAL) { const l = vista ? LISTA.filter(v => mayor(v.version, vista)) : LISTA.slice(0, 1); if (l.length) abrir(`Esta es la versión ${ACTUAL}`, vista ? `La última vez jugaste a la ${vista}. Esto es lo nuevo:` : 'Esto es lo nuevo:', l, 'Entendido', cerrar); saludo = V.abierta; } pon('localStorage', K, ACTUAL); }
   }
   mirar(); return V;
 })();
