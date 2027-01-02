@@ -3,7 +3,8 @@
 // en el mismo commit. Frases cortas y para jugadores, sin nada técnico. Las entradas ya publicadas no se cambian.
 // Entre corchetes va JSON estricto (comillas dobles, sin comas finales): el aviso lo lee sin ejecutarlo.
 window.NOVEDADES = [
-  { "version": "1.6", "fecha": "2027-01-02", "titulo": "Versiones y actualizaciones", "cambios": [
+  { "version": "1.6", "fecha": "2027-01-02", "titulo": "El AVE y aviso de versiones", "cambios": [
+    "El AVE pasa por la vía del norte cada 10 minutos",
     "El juego te dice qué versión tienes y qué trae de nuevo",
     "Si sale otra versión, te avisa y puedes actualizar con un botón",
     "En el inicio y en la pausa tienes la lista con todas las novedades"

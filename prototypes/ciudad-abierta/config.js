@@ -22,6 +22,8 @@ window.CONFIG = {
   coche_giro: { value: 1, min: 0.4, max: 2, step: 0.05 },            // cuánto gira el volante
   coche_agarre: { value: 1, min: 0.4, max: 2, step: 0.05 },          // menos = derrapa más
   trafico: { value: 1, min: 0, max: 2, step: 0.1 },                  // cuántos coches circulan; 0 = ninguno
+  tren_cada: { value: 10, min: 0, max: 60, step: 1 },                // minutos reales entre un AVE y el siguiente; 0 = ninguno
+  tren_velocidad: { value: 300, min: 60, max: 350, step: 10 },       // km/h; la máxima de esa vía es 300
   campo_vision_primera: { value: 72, min: 50, max: 100, step: 1 },   // grados, en primera persona
   camara_coche: { value: 6.2, min: 4, max: 14, step: 0.2 },          // m detrás del coche
   minutos_por_segundo: { value: 1, min: 0, max: 30, step: 0.5 },     // minutos del juego que pasan en cada segundo real
