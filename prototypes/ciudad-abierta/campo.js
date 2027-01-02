@@ -27,7 +27,7 @@ window.crearCampo = (MAPA, relieveCentro) => {
   const altura = (x, z) => { const t = tablero(x, z), h = terreno(x, z); return t == null ? h : Math.max(t, h); };
 
   // ---- Mapa de suelos: distancia al borde de cada calle, igual que la máscara del centro, y clase de suelo
-  const N = 2048, ESP = ['encina', 'roble', 'chopo'], arboles = []; for (const q of zonas) { const arb = new Int16Array(bytes((q.d || C).arboles).buffer); for (let i = 0; i < arb.length; i += 4) arboles.push({ x: q.cx + arb[i] / 10, z: q.cz + arb[i + 1] / 10, alto: arb[i + 2] / 10, especie: ESP[arb[i + 3]] }); }
+  const N = 2048, ESP = ['encina', 'roble', 'chopo'], arboles = []; for (const q of zonas) { const arb = new Int16Array(bytes((q.d || C).arboles).buffer); for (let i = 0; i < arb.length; i += 4) arboles.push({ x: q.cx + arb[i] / 10, z: q.cz + arb[i + 1] / 10, alto: arb[i + 2] / 10, especie: ESP[arb[i + 3]] }); (q.d || C).arboles = null; } C.resto = null;
   for (const Z of zonas) { const { cx, cz, LADO } = Z, px = LADO / N, OX = LADO / 2 - cx, OZ = LADO / 2 - cz, mas = Z.mas = new Uint8Array(N * N * 4), cod = Z.cod = new Uint8Array(N * N); for (let i = 0; i < mas.length; i += 4) { mas[i] = mas[i + 1] = mas[i + 2] = 2; mas[i + 3] = 255; }
   // monte: donde hay árboles cerca salen matas
   for (const a of [...arboles, ...MAPA.bosque]) { const i0 = Math.floor((a.x + OX) / px), j0 = Math.floor((a.z + OZ) / px); for (let j = Math.max(0, j0 - 4); j <= Math.min(N - 1, j0 + 4); j++) for (let i = Math.max(0, i0 - 4); i <= Math.min(N - 1, i0 + 4); i++) cod[j * N + i] = 2; }

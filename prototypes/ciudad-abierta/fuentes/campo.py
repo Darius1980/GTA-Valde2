@@ -185,6 +185,7 @@ casas=[q for q in casas if q[0].area>12 and min(q[3:5])>2.6];T=STRtree([q[0] for
 for i,q in enumerate(casas):
   for j in T.query(q[0]):
     if j>i and j not in quita and q[0].intersection(casas[j][0]).area>.35*min(q[0].area,casas[j][0].area): quita.add(i if q[0].area<casas[j][0].area else j)
+IGL=[Polygon(p) for t,p,i in W if t.get('building')=='church' and len(p)>3];print('iglesias',[(round(q.centroid.x),round(q.centroid.y),round(q.area)) for q in IGL])
 for i,(p,u,c,l,w,nv,*fi) in enumerate(casas):
   if i in quita: continue
   # un vértice repetido rompe los choques
@@ -194,11 +195,11 @@ for i,(p,u,c,l,w,nv,*fi) in enumerate(casas):
     ref,pl,uso,ano,cond=fi[0];alero=2.75*pl+.2+.5*((i*7919%100)/100-.4) if enB else min(max(alero,2.35*pl-.1),3*pl+.9)
   for a0,b0 in zip(cc,cc[1:]+cc[:1]):
     md=Point((a0[0]+b0[0])/2,(a0[1]+b0[1])/2);ve=any(j!=i and j not in quita and casas[j][0].distance(md)<.9 for j in T.query(md.buffer(1)));lados.append(2 if ve else 1 if ejes.distance(md)<8 else 0)
-  hs=[alt(x,z) for x,z in cc];yy,xx=np.mgrid[s[0],s[1]];de=contains_xy(p.buffer(-.6),xx-ox+.5,yy-oz+.5);col=(a_[s][de] if de.sum()>5 else a_[s].reshape(-1,3)).mean(0);rojo=col[0]-col[2];igl=bool(fi) and p.distance(Point(-581,1727))<1;nv=nv and not igl
+  hs=[alt(x,z) for x,z in cc];yy,xx=np.mgrid[s[0],s[1]];de=contains_xy(p.buffer(-.6),xx-ox+.5,yy-oz+.5);col=(a_[s][de] if de.sum()>5 else a_[s].reshape(-1,3)).mean(0);rojo=col[0]-col[2];igl=bool(fi) and any(p.intersection(q).area>.5*p.area for q in IGL);nv=nv and not igl
   if fi and col[1]>col[0]+2 and not igl: continue  # corral con hierba, no tejado
   if igl: alero=6.4
   viv=int(not nv and p.area>42 and alero>2.6 and (1 in lados or random.random()<.35)) if not fi else int(not igl and uso[:1] in '14' and uso!='' and p.area>30 and cond=='functional')
-  te='teja' if igl else 'chapa' if nv and rojo>45 else 'chapaC' if nv else 'ural' if rojo<24 else 'teja2' if rojo>62 else 'teja'
+  te='teja' if igl else 'chapa' if nv and rojo>45 else 'chapaC' if nv else 'ural' if rojo<(14 if fi else 24) else 'teja2' if rojo>62 else 'teja'
   cu.append(dict(i=900+len(cu),r=fi[0][0] if fi else 'campo%d'%i,c=[[r2(x),r2(z)] for x,z in cc],l=lados,e='casa',y=r2(np.mean(hs)),b=r2(min(hs)),h=r2(alero),p=fi[0][1] if fi else 2 if alero>4.7 else 1,t=te,a='una' if w<4.2 else 'dos',u=[round(float(u[0]),4),round(float(u[1]),4)],m=[r2(c[0]),r2(c[1])],w=[r2(l),r2(w)],k=kk,v=viv,s='mamp' if igl else 'gris' if nv else random.choice(['mamp','mamp','mamp','cal','crema','sill','gris','cal'] if viv else ['mamp','mamp','mampg','barro','hueco']),n=int(fi[0][3]) if fi and fi[0][3].isdigit() else random.choice([1900,1925,1940,1965,1985]),q=random.randrange(1<<30)))
 # --- arbolado: altura del LiDAR y oscuro en la foto
 cob=unary_union([Polygon(q['c']).buffer(2.5) for q in cu]+[calles.buffer(1.5),rl.buffer(24),agua.buffer(2)]+[Point(0,0).buffer(1)]);can=s5[0]-m5[0];jj,ii=np.nonzero(can>1.5);xs=s5[1]+(ii+rng.random(len(ii)))*5;zs=s5[2]+(jj+rng.random(len(ii)))*5;ht=can[jj,ii]
