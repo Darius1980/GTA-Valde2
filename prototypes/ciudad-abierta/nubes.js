@@ -21,10 +21,10 @@ window.crearNubes = (renderer, U, luna, N, PASOS) => {
   // ---- Un mapa: la media esfera del cielo vista desde abajo. R luz del sol, G luz del cielo, B lo cerca que está, A lo que tapa
   const mapa = () => { const m = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false }); m.texture.generateMipmaps = false; m.scissorTest = true; return { m, t: 0 }; };
   let A = mapa(), B = mapa(), C = mapa(), fila = 0, mezcla = 0, ahora = 0, listo = false, solo = true, tAnt = null;
-  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, uniforms: { ruido: { value: ruido }, luz: { value: new THREE.Vector3() }, t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `varying vec2 u; uniform sampler3D ruido; uniform vec3 luz; uniform float t; const float RT = 6371e3, H0 = ${BASE}., H1 = ${TECHO}.;
+  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, uniforms: { ruido: { value: ruido }, luz: { value: new THREE.Vector3() }, t: { value: 0 }, uCub: U.uCub }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `varying vec2 u; uniform sampler3D ruido; uniform vec3 luz; uniform float t, uCub; const float RT = 6371e3, H0 = ${BASE}., H1 = ${TECHO}.;
     float dens(vec3 p, bool fino){ float h = (p.y - H0) / (H1 - H0); if (h < 0. || h > 1.) return 0.; vec3 q = vec3(p.x - ${VIENTO[0]}. * t, p.y, p.z - ${VIENTO[1]}. * t);
-      float zona = texture(ruido, vec3(mat2(.8, .6, -.6, .8) * q.xz / 21000., t * .0007 + .3)).b, cub = smoothstep(.3, .72, zona) * .35 + .13;
+      float zona = texture(ruido, vec3(mat2(.8, .6, -.6, .8) * q.xz / 21000., t * .0007 + .3)).b, cub = clamp((smoothstep(.3, .72, zona) * .35 + .13) * uCub, .03, .95);
       vec4 r = texture(ruido, q.xzy / vec3(6200., 6200., 5200.) + vec3(0., 0., t * .0012)); float alto = .35 + .65 * smoothstep(.18, .5, cub), perf = smoothstep(0., .09, h) * (1. - smoothstep(alto * .35, alto, h));
       float d = (r.r * (.55 + .45 * perf) + perf * .2 - (1. - cub)) / cub; d = min(d, perf); if (d <= 0.) return 0.;
       if (fino) { float g = texture(ruido, q.xzy / 1350. + vec3(0., 0., -t * .006)).g * .65 + texture(ruido, q.zxy / 470. + vec3(0., 0., -t * .012)).g * .35; d -= (1. - g) * .6 * (1. - d * .55); }

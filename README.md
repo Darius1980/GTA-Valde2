@@ -6,7 +6,12 @@ Juego en 3D de mundo abierto en Val de Santa María (Zamora), a escala real. Se 
 Descarga el repositorio y abre `index.html` con doble clic. No hay que instalar nada.
 
 - **W A S D** andar o conducir, **Mayús** correr, **Espacio** saltar o freno de mano, **ratón** mirar
-- **E** subir o bajar del coche, **V** primera o tercera persona, **T** hora del día, **G** calidad gráfica, **P** pausa
+- **E** subir o bajar del coche, **V** primera o tercera persona, **T** adelantar la hora, **C** cambiar el clima, **G** calidad gráfica, **P** pausa
+
+## Hora y clima
+Cada segundo es un minuto: un día dura 24 minutos. Empieza a las 10:00 de la fecha de hoy, y el sol sale y se pone a la hora real del pueblo.
+El clima cambia solo según el mes: lluvia, niebla, heladas y alguna nevada en invierno; sol y tormentas en verano. La tabla está al principio de `clima.js`
+y la velocidad del reloj en `config.js` (`minutos_por_segundo`). Para probar: `index.html?clima=nieve&hora=3&fecha=2027-07-15`.
 
 ## Cambiar el pueblo
 Abre `prototypes/ciudad-abierta/editor.html`. Es un plano para mover, añadir y quitar piezas y cambiar el relieve.

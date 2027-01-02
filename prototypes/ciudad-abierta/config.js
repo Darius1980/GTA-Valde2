@@ -23,6 +23,10 @@ window.CONFIG = {
   coche_agarre: { value: 1, min: 0.4, max: 2, step: 0.05 },          // menos = derrapa más
   campo_vision_primera: { value: 72, min: 50, max: 100, step: 1 },   // grados, en primera persona
   camara_coche: { value: 6.2, min: 4, max: 14, step: 0.2 },          // m detrás del coche
+  minutos_por_segundo: { value: 1, min: 0, max: 30, step: 0.5 },     // minutos del juego que pasan en cada segundo real
+  agarre_lluvia: { value: 0.86, min: 0.3, max: 1, step: 0.02 },      // del coche; 1 = como en seco
+  agarre_hielo: { value: 0.78, min: 0.3, max: 1, step: 0.02 },
+  agarre_nieve: { value: 0.66, min: 0.3, max: 1, step: 0.02 },
   sensibilidad: { value: 1, min: 0.2, max: 3, step: 0.1 },
   niebla: { value: 1, min: 0.1, max: 5, step: 0.1 },                 // densidad de la bruma
   desenfoque: { value: 1, min: 0, max: 2, step: 0.1 },               // de movimiento, con la velocidad

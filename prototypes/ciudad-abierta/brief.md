@@ -57,6 +57,7 @@ Ninguno todavía: esta primera versión es solo moverse por el mapa. *(inferred 
 - [x] Velocidad: desenfoque, vibración, plano que se abre, humo, marcas y estelas
 - [x] Tres niveles de calidad, con bajada automática si el equipo no llega
 - [x] Val de Santa María: relieve del IGN, calles de OpenStreetMap, 263 edificios del Catastro, árboles medidos con LiDAR y suelo de la ortofoto
+- [x] Las horas pasan solas (1 segundo = 1 minuto) y el clima cambia según el mes: lluvia, niebla, heladas, nieve y tormentas
 - [x] Plano editable (editor.html): mover, añadir y quitar piezas, relieve y suelo; los cambios van en cambios.js o en el navegador
 - [x] Casas y calles adaptadas a las capturas de Darío (capturas.js): fachadas, tapias, plaza en alto, señales, carretera; encima van los cambios del plano
 - [x] Manos que agarran el volante
