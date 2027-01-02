@@ -1,4 +1,4 @@
-# Every file in assets/ and vendor/: where it came from. Textures, models and sounds are made by code at run time.
+# Every file in assets/ and vendor/: where it came from. Textures, models and engine sounds are made by code at run time.
 - path: vendor/three.js
   origin: licensed
   source: {product: three.js, version: "0.186.1", url: https://threejs.org}
@@ -29,5 +29,22 @@
   origin: code
   tool: "Modelos propios hechos por código"
   note: "Diseños genéricos, sin marcas ni logotipos."
+  date: 2027-01-02
+  ships: true
+
+- path: sonidos_grabados.js
+  origin: licensed
+  source:
+    - {data: "pisadas, puertas y golpes", owner: "Kenney", url: https://kenney.nl}
+    - {data: "lluvia, viento, trueno, pájaros, hojas, grillos, perros y choques", owner: "autores de OpenGameArt", url: https://opengameart.org}
+    - {data: "chirrido de ruedas, gallo y búho", owner: "autores de Freesound (FSD50K)", url: https://zenodo.org/records/4060432}
+  licence: {id: CC0-1.0}
+  tool: "fuentes/sonidos.py, desde el paquete de npm game-sound-effects 0.2.6"
+  date: 2027-01-02
+  ships: true
+
+- path: motor_sonido.js
+  origin: code
+  tool: "Motores, arranque, claxon y grava calculados por código"
   date: 2027-01-02
   ships: true

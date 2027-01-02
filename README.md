@@ -20,6 +20,10 @@ El juego enseña su versión y avisa cuando la web tiene otra. Cada cambio que n
 Pasa por la vía del norte, de Puebla de Sanabria a Zamora, a 300 km/h. El primero, al minuto de empezar a jugar; después, cada 10 minutos reales.
 Se ajusta en `config.js` (`tren_cada` y `tren_velocidad`). Para verlo enseguida: `index.html?tren=35` (segundos hasta que pasa junto al pueblo; menos de 34 no da tiempo a que llegue).
 
+## El sonido
+`motor_sonido.js` calcula los motores (gasolina, gasóleo, camión y tractor) y la caja de cambios; `sonidos_grabados.js` son grabaciones CC0
+(pisadas, puertas, lluvia, pájaros…), que genera `fuentes/sonidos.py`; `sonido.js` decide qué suena, cuánto y por qué lado.
+
 ## Cambiar el pueblo
 Abre `prototypes/ciudad-abierta/editor.html`. Es un plano para mover, añadir y quitar piezas y cambiar el relieve.
 Lo que cambies se guarda en tu navegador. Para subirlo aquí, pulsa «Guardar en archivo» y sustituye `cambios.js`.
@@ -36,4 +40,5 @@ Lo que cambies se guarda en tu navegador. Para subirlo aquí, pulsa «Guardar en
 ## Créditos
 Calles: © colaboradores de OpenStreetMap (ODbL). Edificios: Dirección General del Catastro.
 Relieve, LiDAR y ortofoto PNOA: © Instituto Geográfico Nacional (CC BY 4.0). Motor 3D: three.js (MIT).
+Sonidos: Kenney, OpenGameArt y Freesound (CC0).
 Estos créditos deben seguir visibles en la pantalla de inicio.
