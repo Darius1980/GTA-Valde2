@@ -9,7 +9,7 @@ window.FIGURAS = (() => {
   const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
   const I = Object.fromEntries(P.nombres.map((n, i) => [n, i])), RAMA = P.nombres.map((_, i) => { const r = [i]; for (let j = i + 1; j < PAD.length; j++) if (r.includes(PAD[j])) r.push(j); return r; });
   const clips = {}, clip = (s, n) => { const k = s + n; if (clips[k]) return clips[k]; const c = P.clips[s][n] || P.clips.m[n]; return clips[k] = { n: c.n, dur: c.dur, v: c.v, largo: c.v * c.dur, P: new Int16Array(bytes(c.p)), Q: new Int16Array(bytes(c.q)) }; };
-  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), q1 = Q(), q2 = Q(), q3 = Q(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), UNO = new THREE.Vector3(1, 1, 1);
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), v6 = V(), v7 = V(), q4 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), UNO = new THREE.Vector3(1, 1, 1);
 
   // ---- Malla y texturas de un modelo; se comparten entre figuras
   const geometria = m => { const g = new THREE.BufferGeometry(), A = (k, C, n, nor) => { const a = new C(bytes(m[k])); return new THREE.BufferAttribute(a, n, nor); }, p = new Int16Array(bytes(m.p)), f = new Float32Array(p.length); for (let i = 0; i < p.length; i++) f[i] = p[i] / 15000;
@@ -47,20 +47,24 @@ window.FIGURAS = (() => {
     // ---- Parado: va cambiando de postura; un gesto la sustituye
     const PAR = marcha.parado || ['quieto', 'respira', 'quieto', 'mira'].filter(k => P.clips[s][k]); let ip = marcha.semilla ? marcha.semilla % PAR.length : 0, act = { c: clip(s, PAR[ip]), t: marcha.semilla ? (marcha.semilla * 1.37) % 5 : 0 }, ant = null, mz = 1, gestoN = '';
     const cambiar = c => { ant = act; act = { c, t: 0 }; mz = 0; }, gesto = (nombre, t0 = 0) => { if (nombre === gestoN) return; gestoN = nombre; cambiar(clip(s, nombre || PAR[ip])); act.t = t0 * act.c.dur; };
-    const pies = [['L', 1], ['R', -1]].map(([l, k]) => ({ l, k, a: I[l + '_Thigh'], b: I[l + '_Calf'], c: I[l + '_Foot'], t: I[l + '_Toe0'], g: 0 })), brazos = { I: 'L', D: 'R' }; let mP = 0, mA = 0, baja = 0, mx = 0, my = 0;
+    const pies = [['L', 1], ['R', -1]].map(([l, k]) => ({ l, k, a: I[l + '_Thigh'], b: I[l + '_Calf'], c: I[l + '_Foot'], t: I[l + '_Toe0'], g: 0 })), brazos = { I: 'L', D: 'R' }; let del = 0, corre = 0, vu = 0, mP = 0, mA = 0, baja = 0, mx = 0, my = 0;
     // e: { v, fase, aire, vy, incl, golpe, acel, mirX, mirY, alturaPie(x, z) }, en medidas del modelo
     const animar = (e, dt) => { const k = 1 - Math.exp(-dt * 10), v = e.v; mP += (sm(0.06, 0.6, v) - mP) * k; mA += ((e.aire ? 1 : 0) - mA) * (1 - Math.exp(-dt * (e.aire ? 12 : 16))); mz = Math.min(1, mz + dt / 0.45);
       act.t += dt; if (ant) { ant.t += dt; if (mz >= 1) ant = null; } if (act.t >= act.c.dur) { if (gestoN) act.t -= act.c.dur; else { ip = (ip + 1) % PAR.length; const q = clip(s, PAR[ip]); if (q === act.c) act.t -= act.c.dur; else cambiar(q); } }
       const p = paso(Math.max(v, 0.3)), L = [], z = mz * mz * (3 - 2 * mz); if (mP < 0.998) { L.push([act.c, Math.min(act.t / act.c.dur, 0.9999), (1 - mP) * z]); if (ant) L.push([ant.c, Math.min(ant.t / ant.c.dur, 0.9999), (1 - mP) * (1 - z)]); } if (mP > 0.002) for (const [c, w] of p.r) L.push([c, e.fase, w * mP]);
-      mezclar(L); const run = sm(2.1, 4.2, v) * mP; pel.y -= (e.golpe || 0) * 0.16; colocar();
+      mezclar(L); const run = sm(2.1, 4.2, v) * mP; colocar();
       // pies: suelo real bajo cada uno, zancada y salto
       const alt = Math.max(mA, 0); let min = 0; for (const f of pies) { const o = e.alturaPie ? clamp(e.alturaPie(wp[f.c].x, wp[f.c].z + 0.05), -0.28, 0.3) * (1 - alt) : 0; f.g += (o - f.g) * (1 - Math.exp(-dt * 18)); min = Math.min(min, f.g); } baja += (min - baja) * (1 - Math.exp(-dt * 12));
-      const est = lerp(1, p.k, mP), cae = baja - (est > 1 ? (est - 1) * 0.16 : 0), x0 = pies.map(f => ({ x: wp[f.c].x, y: wp[f.c].y, z: wp[f.c].z })); wp.forEach(w => { w.y += cae; });
-      pies.forEach((f, i) => { const q = x0[i], sube = e.vy > 0 ? 1 : 0.55; let x = q.x, y = q.y + f.g, zz = wp[0].z + (q.z - wp[0].z) * est; if (alt > 0.01) { y = lerp(y, (f.k > 0 ? 0.42 : 0.2) * sube + 0.1, alt); zz = lerp(zz, f.k > 0 ? 0.2 : -0.24, alt); } if (f.g || est !== 1 || cae || alt > 0.01) llevar(f.a, f.b, f.c, x, y, zz); if (alt > 0.01) gira(f.c, X, 0.35 * alt); });
+      const est = lerp(1, p.k, mP), cae = baja - (e.golpe || 0) * 0.16 * (1 - Math.max(mA, 0)) - (est > 1 ? (est - 1) * 0.16 : 0), x0 = pies.map(f => ({ x: wp[f.c].x, y: wp[f.c].y, z: wp[f.c].z })); wp.forEach(w => { w.y += cae; });
+      // Salto: la pierna que iba delante sigue delante; parado, las dos recogen a la vez. Cada pie va por su lado y las rodillas miran al frente
+      if (e.aire && !del) { const g = i => x0[i].z + 1.2 * x0[i].y; del = g(0) >= g(1) ? 1 : -1; corre = sm(0.5, 2.6, v); } else if (!e.aire && alt < 0.02) del = 0;
+      if (e.aire) vu = e.vy || 0; const sube = clamp(vu / 4.7, -1, 1), enc = 1 - sube * sube, cae2 = sm(0.1, -0.9, sube);
+      pies.forEach((f, i) => { const q = x0[i], d = f.k === del ? 1 : -1; let x = q.x, y = q.y + f.g, zz = wp[0].z + (q.z - wp[0].z) * est; if (alt > 0.01) { const yq = 0.12 + 0.17 * enc, zq = -0.1 * enc + 0.05 * cae2, yc = d > 0 ? 0.14 + 0.24 * enc : 0.2 + 0.16 * enc, zc = d > 0 ? 0.3 - 0.06 * cae2 : -0.4 + 0.2 * cae2; x = lerp(x, 0.105 * f.k, alt); y = lerp(y, lerp(yq, yc, corre), alt); zz = lerp(zz, wp[0].z + lerp(zq, zc, corre), alt);
+          const pol = v6.copy(wp[f.b]).sub(wp[f.a]); pol.lerp(v7.set(0.1 * f.k, 0, 1), alt); llevar(f.a, f.b, f.c, x, y, zz, pol); const pit = lerp(0.5 - 0.45 * cae2, d > 0 ? 0.12 - 0.2 * cae2 : 0.85 - 0.3 * cae2, corre); orienta(f.c, wq[f.c].clone().slerp(q4.setFromAxisAngle(X, pit).multiply(Bq[f.c]), alt)); } else if (f.g || est !== 1 || cae) llevar(f.a, f.b, f.c, x, y, zz); });
       // tronco: inclinación al girar y al acelerar; brazos en el salto; mirada
-      if (e.incl) { gira(I.Spine1, Z, e.incl * 0.45); gira(I.Neck, Z, -e.incl * 0.3); } const ac = clamp((e.acel || 0) * 0.016, -0.1, 0.1) * (0.4 + 0.6 * run); gira(I.Spine1, X, ac); if (alt > 0.01) { gira(I.Spine1, X, 0.1 * alt); gira(I.L_UpperArm, Z, 0.4 * alt); gira(I.R_UpperArm, Z, -0.4 * alt); gira(I.L_UpperArm, X, -0.45 * alt); gira(I.R_UpperArm, X, 0.1 * alt); }
+      if (e.incl) { gira(I.Spine1, Z, e.incl * 0.45); gira(I.Neck, Z, -e.incl * 0.3); } const ac = clamp((e.acel || 0) * 0.016, -0.1, 0.1) * (0.4 + 0.6 * run); gira(I.Spine1, X, ac); if (alt > 0.01) { gira(I.Spine1, X, 0.1 * alt); const br = -0.55 * alt * (1 - corre); gira(I.L_UpperArm, Z, 0.28 * alt); gira(I.R_UpperArm, Z, -0.28 * alt); gira(I.L_UpperArm, X, br); gira(I.R_UpperArm, X, br); }
       mx += ((e.mirX || 0) - mx) * (1 - Math.exp(-dt * 6)); my += ((e.mirY || 0) - my) * (1 - Math.exp(-dt * 6)); gira(I.Spine2, Y, mx * 0.14); gira(I.Neck, Y, mx * 0.28); gira(I.Head, Y, mx * 0.3); if (my) gira(I.Head, v4.set(Math.cos(mx * 0.72), 0, -Math.sin(mx * 0.72)).clone(), my * 0.35); aplicar(); };
-    return { s, grupo, huesos, mallas, esq, wp, wq, lq, pel, Bp, Bq, I, clip: k => clip(s, k), mezclar, colocar, rota, gira, orienta, llevar, aplicar, animar, zancada, gesto, get gestoActual() { return gestoN; }, pies, off };
+    return { s, grupo, huesos, mallas, esq, wp, wq, lq, pel, Bp, Bq, I, clip: k => clip(s, k), mezclar, colocar, rota, gira, orienta, llevar, aplicar, animar, zancada, gesto, get delante() { return del; }, get gestoActual() { return gestoN; }, pies, off };
   }
   return { crear, geometria, textura, clip, I, NC };
 })();

@@ -100,7 +100,7 @@ function mover(dt) {
   // Vertical: suelo, bordillos, coches y salto
   const h = mundo.suelo(s.x, s.z, s.y); s.coyote = s.aire ? s.coyote - dt : 0.1;
   if (pressed('Space') && s.coyote > 0) { s.vy = tune.salto; s.aire = true; s.coyote = 0; s.y = Math.max(s.y, h); }
-  if (s.aire) { s.vy -= tune.gravedad * dt; s.y += s.vy * dt; if (s.y <= h && s.vy <= 0) { s.golpe = clamp(-s.vy / 7, 0, 1.2); s.y = h; s.vy = 0; s.aire = false; pisada(mundo.clase(s.x, s.z), 1.4); } }
+  if (s.aire) { s.vy -= tune.gravedad * dt; s.y += s.vy * dt; if (s.y <= h && s.vy <= 0) { s.golpe = clamp(-s.vy / 7, 0, 1.2); s.y = h; s.vy = 0; s.aire = false; if (Math.hypot(s.vx, s.vz) > 0.5 && pj.figura.delante) s.fase = pj.figura.delante > 0 ? 0 : 0.5; /* cae sobre la pierna que llevaba delante */ pisada(mundo.clase(s.x, s.z), 1.4); } }
   else if (s.y - h > 0.4) { s.aire = true; s.vy = 0; } else s.y = h;
   s.yv = s.aire ? s.y : lerp(s.yv, s.y, hacia(18, dt)); s.golpe *= Math.exp(-7 * dt);
   const v = Math.hypot(s.vx, s.vz); s.acel = lerp(s.acel, (v - v0) / dt, hacia(10, dt)); s.v = v;

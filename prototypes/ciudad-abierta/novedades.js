@@ -3,6 +3,10 @@
 // en el mismo commit. Frases cortas y para jugadores, sin nada técnico. Las entradas ya publicadas no se cambian.
 // Entre corchetes va JSON estricto (comillas dobles, sin comas finales): el aviso lo lee sin ejecutarlo.
 window.NOVEDADES = [
+  { "version": "1.7", "fecha": "2027-01-02", "titulo": "Un salto más natural", "cambios": [
+    "Al saltar ya no se cruzan las piernas",
+    "Parado, saltas con las dos piernas; andando o corriendo, das una zancada y caes sobre la pierna de delante"
+  ] },
   { "version": "1.6", "fecha": "2027-01-02", "titulo": "El AVE y aviso de versiones", "cambios": [
     "El AVE pasa por la vía del norte cada 10 minutos",
     "El juego te dice qué versión tienes y qué trae de nuevo",
