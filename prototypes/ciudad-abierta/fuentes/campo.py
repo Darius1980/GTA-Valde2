@@ -1,5 +1,5 @@
 # Zona ampliada: 2 km alrededor del pueblo. Genera val_santa_maria_campo.js y campo_foto.js.
-# No toca los datos del centro (val_santa_maria.js). Otero de Bodas sale de la foto aérea y del LiDAR, no del Catastro.
+# No toca los datos del centro (val_santa_maria.js). Villanueva de Valrojo sale de la foto aérea y del LiDAR, no del Catastro.
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from leer import *
 import io,base64,random
@@ -176,5 +176,5 @@ def tono(S):
 CAB='// PROTOTYPE - NOT FOR PRODUCTION\n// Question: ¿Da gusto recorrer 2 km a la redonda del pueblo real?\n// Date: 2027-01-01\n';b64=lambda a:base64.b64encode(a).decode()
 bf=io.BytesIO();Image.fromarray(tono(fo)).save(bf,'JPEG',quality=68);open(AQ+'campo_foto.js','w').write(CAB+"window.CAMPO_FOTO = 'data:image/jpeg;base64,%s';\n"%b64(bf.getvalue()))
 d=dict(vias=vias,puentes=puentes,ave=ave,agua=[[[r2(x),r2(z)] for x,z in p.exterior.coords[:-1]] for p in aguas],nivel=r2(NIV),cuerpos=cu,alta=alta,baja=[[q for q in l if all(math.hypot(q[0]-v[0],q[1]-v[1])>9 for v in viejos)] for l in baja])
-open(AQ+'val_santa_maria_campo.js','w').write(CAB+"// LA ZONA AMPLIADA (2 km alrededor). La genera fuentes/campo.py; no editar a mano.\n// Relieve, foto y LiDAR: IGN (CC BY 4.0). Calles, vía, embalse y tendidos: OpenStreetMap (ODbL). Casas de Otero de Bodas: deducidas de la foto.\nif (window.MAPA && MAPA.pueblo) MAPA.campo = Object.assign(%s, { lado: 2000, paso: 5, n: %d, resto: '%s', arboles: '%s' });\n"%(json.dumps(d,separators=(',',':'),ensure_ascii=False),N,b64(r8.tobytes()),b64(tr.tobytes())))
+open(AQ+'val_santa_maria_campo.js','w').write(CAB+"// LA ZONA AMPLIADA (2 km alrededor). La genera fuentes/campo.py; no editar a mano.\n// Relieve, foto y LiDAR: IGN (CC BY 4.0). Calles, vía, embalse y tendidos: OpenStreetMap (ODbL). Casas de Villanueva de Valrojo: deducidas de la foto.\nif (window.MAPA && MAPA.pueblo) MAPA.campo = Object.assign(%s, { lado: 2000, paso: 5, n: %d, resto: '%s', arboles: '%s' });\n"%(json.dumps(d,separators=(',',':'),ensure_ascii=False),N,b64(r8.tobytes()),b64(tr.tobytes())))
 print('casas',len(cu),'vias',len(vias),sum(LineString(v['puntos']).length for v in vias),'puentes',[(p['t'],len(p['p']),p['p'][0],p['p'][-1]) for p in puentes],'arb',len(tr),'alta',[len(q) for q in alta],'baja',[len(q) for q in baja],'KB',[os.path.getsize(AQ+f)//1024 for f in('campo_foto.js','val_santa_maria_campo.js')])
