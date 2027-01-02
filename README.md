@@ -13,6 +13,10 @@ Cada segundo es un minuto: un día dura 24 minutos. Empieza a las 10:00 de la fe
 El clima cambia solo según el mes: lluvia, niebla, heladas y alguna nevada en invierno; sol y tormentas en verano. La tabla está al principio de `clima.js`
 y la velocidad del reloj en `config.js` (`minutos_por_segundo`). Para probar: `index.html?clima=nieve&hora=3&fecha=2027-07-15`.
 
+## El AVE
+Pasa por la vía del norte, de Puebla de Sanabria a Zamora, a 300 km/h. El primero, al minuto de empezar a jugar; después, cada 10 minutos reales.
+Se ajusta en `config.js` (`tren_cada` y `tren_velocidad`). Para verlo enseguida: `index.html?tren=35` (segundos hasta que pasa junto al pueblo; menos de 34 no da tiempo a que llegue).
+
 ## Cambiar el pueblo
 Abre `prototypes/ciudad-abierta/editor.html`. Es un plano para mover, añadir y quitar piezas y cambiar el relieve.
 Lo que cambies se guarda en tu navegador. Para subirlo aquí, pulsa «Guardar en archivo» y sustituye `cambios.js`.
