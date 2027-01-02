@@ -6,7 +6,7 @@ Juego en 3D de mundo abierto en Val de Santa María (Zamora), a escala real. Se 
 Descarga el repositorio y abre `index.html` con doble clic. No hay que instalar nada.
 
 - **W A S D** andar o conducir, **Mayús** correr, **Espacio** saltar o freno de mano, **ratón** mirar
-- **E** subir o bajar del coche, **V** primera o tercera persona, **T** adelantar la hora, **C** cambiar el clima, **G** calidad gráfica, **P** pausa
+- **E** subir o bajar del coche, **V** primera o tercera persona, **T** adelantar la hora, **C** cambiar el clima, **G** calidad gráfica, **B** avisar de un problema, **P** pausa
 
 ## Hora y clima
 Cada segundo es un minuto: un día dura 24 minutos. Empieza a las 10:00 de la fecha de hoy, y el sol sale y se pone a la hora real del pueblo.
@@ -16,6 +16,12 @@ y la velocidad del reloj en `config.js` (`minutos_por_segundo`). Para probar: `i
 ## Versiones
 El juego enseña su versión y avisa cuando la web tiene otra. Cada cambio que note quien juega añade una entrada arriba en
 `prototypes/ciudad-abierta/novedades.js`, en el mismo commit: el número siguiente (1.7, 1.8…), la fecha, un título y frases cortas.
+
+## Avisos de problemas
+Con **B**, la bandera del móvil o el menú de pausa se envía un aviso con categoría, texto, captura y posición. `avisos.js` es la ventana y
+`avisos.php` lo guarda en la web, en `avisos_datos/`, que no es público. Para revisarlos hace falta la clave, que no está aquí:
+`AVISOS_CLAVE=… python3 prototypes/ciudad-abierta/fuentes/avisos.py bajar carpeta`.
+
 ## El AVE
 Pasa por la vía del norte, de Puebla de Sanabria a Zamora, a 300 km/h. El primero, al minuto de empezar a jugar; después, cada 10 minutos reales.
 Se ajusta en `config.js` (`tren_cada` y `tren_velocidad`). Para verlo enseguida: `index.html?tren=35` (segundos hasta que pasa junto al pueblo; menos de 34 no da tiempo a que llegue).
