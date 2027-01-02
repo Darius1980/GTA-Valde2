@@ -68,11 +68,7 @@
   // El plano se recarga solo si hay algo nuevo; en el juego avisa version.js
   if (EDITOR && VERSIONES.todo) fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); if (/^[0-9a-f]{12}$/.test(t) && t !== VERSIONES.todo && sessionStorage.getItem('version') !== t) { sessionStorage.setItem('version', t); location.reload(); } }).catch(() => {});
   const CAMPO = ['val_santa_maria_campo', 'otero_campo', 'campo'];
-<<<<<<< HEAD
-  for (const f of EDITOR ? [...BASE, 'nube', 'vehiculos', 'editor'] : ['novedades', 'version', 'vendor/three', 'config', 'controles', ...BASE, ...CAMPO, 'texturas', 'pueblo_texturas', 'pueblo', 'mundo', 'personas_movimientos', 'personas_protagonista', 'figura', 'personaje', 'gente', 'vehiculos', 'coches', 'trafico', 'nubes', 'cielo', 'clima', 'mar', 'rastros', 'efectos', 'juego']) document.write(`<script src="${f}.js${VERSIONES[f] ? '?v=' + VERSIONES[f] : ''}"><\/script>`);
-=======
-  for (const f of EDITOR ? [...BASE, 'nube', 'vehiculos', 'editor'] : ['vendor/three', 'config', 'controles', ...BASE, ...CAMPO, 'texturas', 'pueblo_texturas', 'pueblo', 'mundo', 'personas_movimientos', 'personas_protagonista', 'figura', 'personaje', 'gente', 'vehiculos', 'coches', 'trafico', 'tren', 'nubes', 'cielo', 'clima', 'mar', 'rastros', 'efectos', 'juego']) document.write(`<script src="${f}.js${VERSIONES[f] ? '?v=' + VERSIONES[f] : ''}"><\/script>`);
->>>>>>> origin/main
+  for (const f of EDITOR ? [...BASE, 'nube', 'vehiculos', 'editor'] : ['novedades', 'version', 'vendor/three', 'config', 'controles', ...BASE, ...CAMPO, 'texturas', 'pueblo_texturas', 'pueblo', 'mundo', 'personas_movimientos', 'personas_protagonista', 'figura', 'personaje', 'gente', 'vehiculos', 'coches', 'trafico', 'tren', 'nubes', 'cielo', 'clima', 'mar', 'rastros', 'efectos', 'juego']) document.write(`<script src="${f}.js${VERSIONES[f] ? '?v=' + VERSIONES[f] : ''}"><\/script>`);
 </script>
 </body>
 </html>
