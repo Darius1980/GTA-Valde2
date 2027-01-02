@@ -28,6 +28,7 @@ addEventListener('wheel', e => { if (scene === 'play') state.zoom = clamp(state.
 
 // ---- Sonido (sonido.js): se enciende con el primer toque o tecla
 let SON = null; const startAudio = () => { if (SON) SON.empezar(); }, pisada = (v, cae) => SON.pisada(mundo.clase(state.x, state.z), v, clima, null, cae);
+for (const q of ['pointerup', 'touchend']) addEventListener(q, () => startAudio(), { capture: true, passive: true }); // en el móvil, cualquier toque lo enciende o lo recupera
 
 // ---- Escena, cielo y calidad
 const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !CHEAP, powerPreference: 'high-performance' });
