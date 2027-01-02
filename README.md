@@ -13,6 +13,10 @@ Cada segundo es un minuto: un día dura 24 minutos. Empieza a las 10:00 de la fe
 El clima cambia solo según el mes: lluvia, niebla, heladas y alguna nevada en invierno; sol y tormentas en verano. La tabla está al principio de `clima.js`
 y la velocidad del reloj en `config.js` (`minutos_por_segundo`). Para probar: `index.html?clima=nieve&hora=3&fecha=2027-07-15`.
 
+## Versiones
+El juego enseña su versión y avisa cuando la web tiene otra. Cada cambio que note quien juega añade una entrada arriba en
+`prototypes/ciudad-abierta/novedades.js`, en el mismo commit: el número siguiente (1.7, 1.8…), la fecha, un título y frases cortas.
+
 ## Cambiar el pueblo
 Abre `prototypes/ciudad-abierta/editor.html`. Es un plano para mover, añadir y quitar piezas y cambiar el relieve.
 Lo que cambies se guarda en tu navegador. Para subirlo aquí, pulsa «Guardar en archivo» y sustituye `cambios.js`.

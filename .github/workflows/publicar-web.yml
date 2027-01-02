@@ -41,5 +41,7 @@ jobs:
             conectar "get \"$CARPETA/index.html\" -o /tmp/inicio.html"
             grep -q '<title>Ciudad abierta</title>' /tmp/inicio.html || { echo "::error::En la carpeta de destino ya hay otra web (index.html). No se ha subido nada."; exit 1; }
           fi
-          conectar "mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ prototypes/ciudad-abierta \"$CARPETA\""
+          conectar "mirror -R --only-newer --no-perms --parallel=3 --exclude ^fuentes/ --exclude ^evidence/ --exclude ^brief.md\$ --exclude ^index.html\$ --exclude ^version.txt\$ prototypes/ciudad-abierta \"$CARPETA\""
+          # version.txt va lo último: el juego avisa de la versión nueva cuando ya está todo subido
+          conectar "put -O \"$CARPETA\" prototypes/ciudad-abierta/index.html; put -O \"$CARPETA\" prototypes/ciudad-abierta/version.txt"
           echo "Juego publicado."

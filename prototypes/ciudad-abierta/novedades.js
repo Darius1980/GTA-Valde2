@@ -1,0 +1,41 @@
+// REGISTRO DE VERSIONES: lo que el juego enseña al entrar y al avisar de una actualización.
+// Cada cambio que note quien juega sube la versión: se añade una entrada ARRIBA con el número siguiente y sus novedades,
+// en el mismo commit. Frases cortas y para jugadores, sin nada técnico. Las entradas ya publicadas no se cambian.
+// Entre corchetes va JSON estricto (comillas dobles, sin comas finales): el aviso lo lee sin ejecutarlo.
+window.NOVEDADES = [
+  { "version": "1.6", "fecha": "2027-01-02", "titulo": "Versiones y actualizaciones", "cambios": [
+    "El juego te dice qué versión tienes y qué trae de nuevo",
+    "Si sale otra versión, te avisa y puedes actualizar con un botón",
+    "En el inicio y en la pausa tienes la lista con todas las novedades"
+  ] },
+  { "version": "1.5", "fecha": "2027-01-02", "titulo": "Gente y tráfico", "cambios": [
+    "Personas más realistas, con movimientos grabados",
+    "Gente paseando por las calles del pueblo",
+    "Más modelos de coche, tractores y tráfico en la carretera",
+    "Cables de la luz más finos"
+  ] },
+  { "version": "1.4", "fecha": "2027-01-02", "titulo": "Clima y paso del tiempo", "cambios": [
+    "El tiempo pasa solo: un segundo es un minuto",
+    "Lluvia, niebla, heladas, nieve y tormentas según el mes",
+    "Casas de la C. Arriba, la C. Abajo y el Camino del Borrón",
+    "Nubes con volumen que cambian de forma"
+  ] },
+  { "version": "1.3", "fecha": "2027-01-02", "titulo": "Villanueva y Otero", "cambios": [
+    "Villanueva de Valrojo y Otero de Bodas, con sus casas",
+    "La N-631 llega hasta Otero de Bodas",
+    "Los coches y los saltos pesan más"
+  ] },
+  { "version": "1.2", "fecha": "2027-01-01", "titulo": "Mapa más grande", "cambios": [
+    "El mapa llega a 2 km: embalse, N-631, vía del AVE, caminos y monte",
+    "Personaje y coches a un tamaño más ajustado al pueblo"
+  ] },
+  { "version": "1.1", "fecha": "2027-01-01", "titulo": "Móvil, mando y más casas", "cambios": [
+    "Se juega en el móvil, con mando y a pantalla completa",
+    "Muchas casas adaptadas a las fotos, el cementerio y el parque infantil",
+    "El plano guarda los cambios desde cualquier ordenador"
+  ] },
+  { "version": "1.0", "fecha": "2027-01-01", "titulo": "Primera versión", "cambios": [
+    "Val de Santa María en 3D, a pie y en coche",
+    "Un plano para cambiar el pueblo"
+  ] }
+];
