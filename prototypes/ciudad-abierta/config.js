@@ -9,6 +9,9 @@ window.CONFIG = {
   velocidad_correr: { value: 5, min: 3, max: 10, step: 0.2 },        // m/s
   aceleracion: { value: 9, min: 2, max: 30, step: 0.5 },             // m/s²
   giro: { value: 9, min: 2, max: 20, step: 0.5 },                    // rapidez con la que gira el cuerpo
+  velocidad_nadar: { value: 1, min: 0.3, max: 3, step: 0.1 },         // m/s, a braza
+  velocidad_crol: { value: 2, min: 0.6, max: 5, step: 0.1 },          // m/s, corriendo
+  coche_cubre: { value: 0.5, min: 0.2, max: 1, step: 0.05 },         // parte del coche bajo el agua a la que se ahoga el motor
   salto: { value: 4.7, min: 2, max: 8, step: 0.1 },                  // m/s de impulso
   gravedad: { value: 18, min: 6, max: 30, step: 0.5 },               // m/s²
   camara_distancia: { value: 3.6, min: 1.8, max: 9, step: 0.1 },     // m detrás del personaje

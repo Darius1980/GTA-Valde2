@@ -24,14 +24,14 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP, LIGERO) => {
   for (const id of ORDEN) { const t = TIPOS[id], [zf, zr] = t.zona, rc = t.ancho * 0.966, n = Math.max(4, Math.ceil((zf - zr) / 1.05)); t.rc = rc * ESC; t.dis = Array.from({ length: n }, (_, i) => lerp(zf - rc, zr + rc, i / (n - 1)) * ESC); t.cajas = id === 'camion' ? [[2.3, zf - zr, (zf + zr) / 2, 3.1]] : id === 'tractor' ? [[2.05, zf - zr, (zf + zr) / 2, 1.5], [1.3, 1.8, -0.4, 2.66]] : [[t.W * 2, zf - zr, (zf + zr) / 2, t.YB + 0.04], [t.W1 * 2 + 0.1, t.A[1] - t.C[1] + 0.3, (t.A[1] + t.C[1]) / 2, t.YT + 0.055]]; }
 
   // ---- Estado
-  const ESTADO = { vx: 0, vz: 0, vy: 0, w: 0, dir: 0, giroR: 0, cab2: 0, ala2: 0, vcab: 0, vala: 0, freno: 0, hs: null, despierto: false, aire: false, derrape: 0, rev: 0, vf: 0, vl: 0, ia: null, ctl: null, golpeado: 0, lejano: false };
+  const ESTADO = { vx: 0, vz: 0, vy: 0, w: 0, dir: 0, giroR: 0, cab2: 0, ala2: 0, vcab: 0, vala: 0, freno: 0, hs: null, despierto: false, aire: false, derrape: 0, rev: 0, vf: 0, vl: 0, ia: null, ctl: null, golpeado: 0, lejano: false, prof: 0, ahogado: false, avisado: false, lleno: 0, entra: 0, enAgua: false };
   const lista = MAPA.objetos.filter(o => o.tipo === 'coche').map((o, id) => ({ id, o, t: VEHICULOS.deMapa(o), color: new THREE.Color(o.color || '#888') })); let nid = 1000;
-  const altura = (x, z) => mundo.suelo(x, z, mundo.relieve(x, z) + 0.2), rueda = (c, k) => { const e = (k < 2 ? c.t.EJE : -c.t.EJE) * ESC, v = c.t.VIA[k < 2 ? 0 : 1] * ESC, l = k % 2 ? -v : v, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); return [c.x + l * q + e * s, c.z - l * s + e * q]; };
-  const apoyar = (c, k) => { const h = [0, 1, 2, 3].map(i => altura(...rueda(c, i))); c.hs = c.hs || h.slice(); c.hs = c.hs.map((v, i) => lerp(v, h[i], k)); const [a, b, d, e] = c.hs; c.suelo = (a + b + d + e) / 4; const ca = Math.atan2(d + e - a - b, 4 * c.t.EJE * ESC), al = Math.atan2(a + d - b - e, 4 * c.t.VIA[1] * ESC); return [ca, al]; };
+  const altura = (x, z, y) => mundo.suelo(x, z, mundo.relieve(x, z, y) + 0.2), rueda = (c, k) => { const e = (k < 2 ? c.t.EJE : -c.t.EJE) * ESC, v = c.t.VIA[k < 2 ? 0 : 1] * ESC, l = k % 2 ? -v : v, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); return [c.x + l * q + e * s, c.z - l * s + e * q]; };
+  const apoyar = (c, k) => { const h = [0, 1, 2, 3].map(i => altura(...rueda(c, i), c.y == null ? 1e9 : c.y + 1)); c.hs = c.hs || h.slice(); c.hs = c.hs.map((v, i) => lerp(v, h[i], k)); const [a, b, d, e] = c.hs; c.suelo = (a + b + d + e) / 4; const ca = Math.atan2(d + e - a - b, 4 * c.t.EJE * ESC), al = Math.atan2(a + d - b - e, 4 * c.t.VIA[1] * ESC); return [ca, al]; };
   const sinSolidos = c => { for (const s of c.sol || []) mundo.quitar(s); c.sol = null; };
   const solidos = c => { sinSolidos(c); const s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); c.sol = c.t.cajas.map(([w, l, z, h]) => mundo.solido({ c: mundo.girado(c.x + s * z * ESC, c.z + q * z * ESC, w * ESC, l * ESC, c.rumbo), y0: c.y, y1: c.y + h * ESC, coche: c })); };
   const foto = c => ({ x: c.x, y: c.y, z: c.z, rumbo: c.rumbo, cab: c.cab, ala: c.ala, cab2: c.cab2, ala2: c.ala2, giroR: c.giroR, dir: c.dir, p0: c.puerta[0], p1: c.puerta[1] });
-  const colocar = (c, x, z, rumbo) => { Object.assign(c, ESTADO, { x, z, rumbo, puerta: [0, 0], mat: null }); [c.cab, c.ala] = apoyar(c, 1); c.y = c.suelo; c.ant = foto(c); solidos(c); return c; };
+  const colocar = (c, x, z, rumbo) => { Object.assign(c, ESTADO, { x, y: null, z, rumbo, puerta: [0, 0], mat: null }); [c.cab, c.ala] = apoyar(c, 1); c.y = c.suelo; c.ant = foto(c); solidos(c); return c; };
   // El tráfico (trafico.js) añade y quita vehículos mientras se juega; los del mapa vuelven a su sitio al reiniciar
   const nuevo = (id, color, x, z, rumbo) => { const c = { id: nid++, t: TIPOS[id], color: new THREE.Color(color) }; lista.push(c); return colocar(c, x, z, rumbo); }, quitar = c => { sinSolidos(c); const i = lista.indexOf(c); if (i >= 0) lista.splice(i, 1); };
   const reset = () => { for (const c of lista.slice()) if (!c.o) quitar(c); for (const c of lista) colocar(c, c.o.x, c.o.z, c.o.rumbo); };
@@ -39,6 +39,7 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP, LIGERO) => {
   // ---- Física. ctl: { gas 0..1, freno 0..1, dir -1..1, mano }  o null si no hay nadie dentro
   const golpes = [], suelo = { agarre: 1 }; // lluvia, hielo y nieve quitan agarre
   const paso = (c, ctl, dt) => {
+    if (c.ahogado && ctl) ctl = { gas: 0, freno: 0, dir: ctl.dir, mano: true };
     c.ant = foto(c); const s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); let vf = c.vx * s + c.vz * q, vl = c.vx * q - c.vz * s; const v0 = vf, cl = mundo.clase(c.x, c.z), blando = cl === 'campo' || cl === 'parque', ag = (blando ? c.t.campo ? 0.78 : 0.58 : 1) * suelo.agarre;
     const t = c.t, BAT = 2 * t.EJE * ESC, motor = tune.coche_motor * t.motor, frena = tune.coche_freno * t.freno, k = ctl || { gas: 0, freno: 0, dir: 0, mano: true }, vm = tune.coche_velocidad / 3.6 * t.vmax;
     const dmax = lerp(0.74, 0.16, clamp(Math.abs(vf) / 30, 0, 1) ** 0.7) * tune.coche_giro * Math.min(1.35, t.giro), obj = k.dir * dmax; c.dir += clamp(obj - c.dir, -dt * 4.2, dt * 4.2);
@@ -52,15 +53,20 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP, LIGERO) => {
       c.latA = vf * c.w; c.lonA = (vf - v0) / dt;
     } else { c.derrape = 0; c.latA = c.lonA = 0; }
     c.vx = vf * s + vl * q; c.vz = vf * q - vl * s; c.rumbo = vuelta(c.rumbo + c.w * dt); // la velocidad no gira con el coche: de ahí sale el derrape
-    for (let n = 0; n < 2; n++) { c.x += c.vx * dt / 2; c.z += c.vz * dt / 2; choques(c, !!ctl); if (mundo.orilla(c, 0.45)) { c.vx *= 0.9; c.vz *= 0.9; } }
+    for (let n = 0; n < 2; n++) { c.x += c.vx * dt / 2; c.z += c.vz * dt / 2; choques(c, !!ctl); }
     // Vertical: sigue el suelo y vuela en los cambios de rasante
-    const y0 = c.y; const [ca, al] = apoyar(c, hacia(16, dt)); c.vy -= tune.coche_gravedad * dt; c.y += c.vy * dt; if (c.y <= c.suelo) { if (c.aire && c.vy < -4) golpes.push({ x: c.x, z: c.z, f: clamp(-c.vy / 13, 0, 0.8) }), c.vcab += 0.5; c.y = c.suelo; { const sube = (c.y - y0) / dt; c.vy = clamp(sube > 0 ? sube * 0.45 : sube, -12, 3.5); } c.aire = false; } /* la suspensión se come parte del bote */ else c.aire = c.y - c.suelo > 0.16;
+    const y0 = c.y; const [ca, al] = apoyar(c, hacia(16, dt)); agua(c, dt); c.y += c.vy * dt; if (c.y <= c.suelo) { if (c.aire && c.vy < -4) golpes.push({ x: c.x, z: c.z, f: clamp(-c.vy / 13, 0, 0.8) }), c.vcab += 0.5; c.y = c.suelo; { const sube = (c.y - y0) / dt; c.vy = clamp(sube > 0 ? sube * 0.45 : sube, -12, 3.5); } c.aire = false; } /* la suspensión se come parte del bote */ else c.aire = c.y - c.suelo > 0.16;
+    if (c.prof > 0.05 && c.aire) { c.cab = lerp(c.cab, 0.05 + 0.3 * c.lleno * (1 - c.lleno) * 4 + 0.03 * Math.sin(c.tAgua * 2.1), hacia(1.6, dt)); c.ala = lerp(c.ala, 0.04 * Math.sin(c.tAgua * 1.5), hacia(1.6, dt)); }
     if (!c.aire) { c.cab = lerp(c.cab, ca, hacia(14, dt)); c.ala = lerp(c.ala, al, hacia(14, dt)); }
     // Balanceo de la carrocería
     c.vcab += (clamp(-c.lonA * 0.006, -0.045, 0.06) - c.cab2) * 95 * dt - c.vcab * 11 * dt; c.cab2 = clamp(c.cab2 + c.vcab * dt, -0.08, 0.08); c.vala += (clamp(c.latA * 0.0055, -0.08, 0.08) - c.ala2) * 95 * dt - c.vala * 11 * dt; c.ala2 = clamp(c.ala2 + c.vala * dt, -0.1, 0.1);
     c.vf = vf; c.vl = vl; c.giroR += vf * dt / (t.RR[1] * ESC) * (k.mano && ctl ? 0.25 : 1); c.freno = ctl && (k.freno && vf > 0.3 || k.mano || k.gas && vf < -0.3) ? 1 : 0;
-    solidos(c); if (!ctl && Math.hypot(c.vx, c.vz) < 0.05 && Math.abs(c.w) < 0.02 && !c.aire && Math.abs(c.cab2) < 0.004 && Math.abs(c.ala2) < 0.004) { c.vx = c.vz = c.w = 0; c.despierto = false; c.ant = foto(c); }
+    solidos(c); if (!ctl && !(c.ahogado && c.lleno < 1) && Math.hypot(c.vx, c.vz) < 0.05 && Math.abs(c.w) < 0.02 && !c.aire && Math.abs(c.cab2) < 0.004 && Math.abs(c.ala2) < 0.004) { c.vx = c.vz = c.w = 0; c.despierto = false; c.ant = foto(c); }
   };
+  // Agua: frena, hace flotar y, si cubre bastante, ahoga el motor. Un coche ahogado flota unos segundos, se llena y se va al fondo
+  const agua = (c, dt) => { const ag = mundo.agua(c.x, c.z), al = c.t.alto * ESC, p0 = c.prof; c.prof = ag == null ? 0 : Math.max(0, ag - c.y); if (!p0 && c.prof) c.entra = Math.max(0, -c.vy);
+    if (!c.prof) { c.vy -= tune.coche_gravedad * dt; return; } c.tAgua = (c.tAgua || 0) + dt; const v = Math.hypot(c.vx, c.vz), k = Math.exp(-dt * Math.min(c.prof, 1.2) * (c.ahogado ? 2.2 : 0.9 + 0.2 * v)); c.vx *= k; c.vz *= k; c.w *= k; if (c.prof > al * tune.coche_cubre) c.ahogado = true; if (c.ahogado) c.lleno = Math.min(1, c.lleno + dt / 9);
+    const cala = al * (0.56 + 0.1 * c.lleno) + Math.max(0, c.lleno - 0.35) ** 2 * 18, flota = clamp(c.prof / cala, 0, 1.6); c.vy -= tune.coche_gravedad * dt * (1 - flota); c.vy *= Math.exp(-dt * 3.2 * Math.min(1, c.prof / al * 2)); };
   const choques = (c) => { const RC = c.t.rc, mc = 1 / c.t.masa, alt = c.t.alto * ESC;
     for (const d of c.t.dis) { const px = c.x + Math.sin(c.rumbo) * d, pz = c.z + Math.cos(c.rumbo) * d;
       for (const o of mundo.alrededor(px, pz)) { if (o.coche === c || c.y + 0.3 >= o.y1 || c.y + alt < o.y0) continue; if (px < o.x0 - RC || px > o.x1 + RC || pz < o.z0 - RC || pz > o.z1 + RC) continue;
@@ -75,7 +81,7 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP, LIGERO) => {
 
   // ---- Consulta: coche más próximo y conversión de puntos a las medidas del modelo (sin escalar)
   const local = (c, x, z) => { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); return [(dx * q - dz * s) / ESC, (dx * s + dz * q) / ESC]; };
-  const cercano = (x, y, z) => { let b = null; for (const c of lista) { if (Math.abs(c.x - x) > 5 || Math.abs(c.z - z) > 5 || Math.abs(c.y - y) > 1.6 || Math.hypot(c.vx, c.vz) > 3 || c.ia && c.ia.v > 1.5) continue; const [a, e] = local(c, x, z), d = Math.hypot(Math.max(0, Math.abs(a) - c.t.ancho), Math.max(0, Math.abs(e - c.t.fuera[1]) - 1.6)); if (d < 1.9 && (!b || d < b.d)) b = { c, d, lado: a >= 0 ? 1 : -1 }; } return b; };
+  const cercano = (x, y, z) => { let b = null; for (const c of lista) { if (Math.abs(c.x - x) > 5 || Math.abs(c.z - z) > 5 || c.ahogado || Math.abs(c.y - y) > 1.6 || Math.hypot(c.vx, c.vz) > 3 || c.ia && c.ia.v > 1.5) continue; const [a, e] = local(c, x, z), d = Math.hypot(Math.max(0, Math.abs(a) - c.t.ancho), Math.max(0, Math.abs(e - c.t.fuera[1]) - 1.6)); if (d < 1.9 && (!b || d < b.d)) b = { c, d, lado: a >= 0 ? 1 : -1 }; } return b; };
 
   // ---- Dibujo: detalle completo cerca, modelo ligero lejos
   const ML = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), Q = new THREE.Quaternion(), UNO = new THREE.Vector3(1, 1, 1), TAM = new THREE.Vector3(ESC, ESC, ESC), ROJO = new THREE.Color(0.28, 0.012, 0.008), VIVO = new THREE.Color(2.2, 0.08, 0.05), mz = (x, y, z, rx, ry, rz) => new THREE.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), UNO);

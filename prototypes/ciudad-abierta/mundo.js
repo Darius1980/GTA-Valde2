@@ -17,10 +17,10 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   // fuera del centro manda la zona ampliada (campo.js)
   const campo = MAPA.campo ? window.crearCampo(MAPA, relieveCentro) : null;
   const ajustar = campo ? campo.ajustar : (x, z, m = 10) => { const L = medio - m; return Math.abs(x) <= L && Math.abs(z) <= L ? null : [clamp(x, -L, L), clamp(z, -L, L)]; }; // el punto, dentro de lo jugable; null si ya lo está
-  const relieveBase = campo ? (x, z) => x > medio || x < -medio || z > medio || z < -medio ? campo.altura(x, z) : relieveCentro(x, z) : relieveCentro;
+  const relieveBase = campo ? (x, z, y) => x > medio || x < -medio || z > medio || z < -medio ? campo.altura(x, z, y) : relieveCentro(x, z) : relieveCentro;
   // terrazas sujetas por un muro (la plaza): un plano que solo cuenta donde queda por encima del terreno
   const ter = (MAPA.terrazas || []).map(t => ({ ...t, x0: Math.min(...t.c.map(p => p[0])), x1: Math.max(...t.c.map(p => p[0])), z0: Math.min(...t.c.map(p => p[1])), z1: Math.max(...t.c.map(p => p[1])) })), enTer = (c, x, z) => { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if (c[i][1] > z !== c[j][1] > z && x < (c[j][0] - c[i][0]) * (z - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]) r = !r; return r; };
-  const relieve = (x, z) => { let h = relieveBase(x, z); for (const t of ter) if (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1 && enTer(t.c, x, z)) h = Math.max(h, t.y(z)); return h; };
+  const relieve = (x, z, y) => { let h = relieveBase(x, z, y); for (const t of ter) if (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1 && enTer(t.c, x, z)) h = Math.max(h, t.y(z)); return h; };
 
   // ---- Calles
   const conSeg = (v, id) => {
@@ -43,7 +43,7 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   // clase de suelo: calzada, acera, urbano, parque o campo
   const CL = MAPA.clases, NCL = ['campo', 'parque', 'campo', 'tierra', 'acera', 'calzada', 'urbano', 'campo'], codigo = (x, z) => { if (campo && (x > medio || x < -medio || z > medio || z < -medio)) return campo.codigo(x, z); const i = (x + medio) / MAPA.tamano * CL.n | 0, j = (z + medio) / MAPA.tamano * CL.n | 0; if (i < 0 || j < 0 || i >= CL.n || j >= CL.n) return 0; const k = j * CL.n + i; return k & 1 ? CL.d[k >> 1] >> 4 : CL.d[k >> 1] & 15; };
   const clase = (x, z) => { if (CL) return NCL[codigo(x, z)]; let ac = false; for (const v of vias) { const a = aVia(v, x, z, v.acera); if (!a) continue; if (a.d < v.e && aVia(v, x, z)) return 'calzada'; if (a.d < v.e + v.acera) ac = true; } return ac ? 'acera' : zona(x, z) || 'campo'; };
-  const sueloBase = (x, z) => MAPA.pueblo ? relieve(x, z) : relieve(x, z) + (clase(x, z) === 'calzada' ? 0 : BORDILLO);
+  const sueloBase = (x, z, y) => MAPA.pueblo ? relieve(x, z, y) : relieve(x, z) + (clase(x, z) === 'calzada' ? 0 : BORDILLO);
 
   // ---- Constructor de mallas
   class Malla {
@@ -148,16 +148,18 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   const alrededor = (x, z) => cerca(x, z).slice();
   const cerca = (x, z) => celdas.get(Math.floor(x / CEL) * 4096 + Math.floor(z / CEL)) || [];
   const girado = (x, z, w, d, r) => { const c = Math.cos(r), q = Math.sin(r); return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, b]) => [x + a * c / 2 + b * q / 2, z - a * q / 2 + b * c / 2]); };
-  const suelo = (x, z, y = 1e9) => { let h = sueloBase(x, z); for (const o of cerca(x, z)) if (o.c && o.y1 > h && o.y1 <= y + 0.35 && dentro(o.c, x, z)) h = o.y1; return h; };
+  const suelo = (x, z, y = 1e9) => { let h = sueloBase(x, z, y); for (const o of cerca(x, z)) if (o.c && o.y1 > h && o.y1 <= y + 0.35 && dentro(o.c, x, z)) h = o.y1; return h; };
+  // Altura del agua en ese punto, o null si no la hay
+  const agua = (x, z) => MAPA.mar ? relieve(x, z) < MAPA.mar.nivel ? MAPA.mar.nivel : null : campo && ORILLA.distancia(x, z) > 0 && Math.max(Math.abs(x), Math.abs(z)) > medio ? campo.nivel : null;
   const choque = (p, r) => { // empuja p (x,y,z) fuera de los sólidos
     for (let it = 0; it < 3; it++) for (const o of cerca(p.x, p.z)) { if (p.y + 0.35 >= o.y1 || p.y + 1.75 < o.y0) continue;
       if (!o.c) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-5) { p.x += dx / d * (m - d); p.z += dz / d * (m - d); } continue; }
       if (p.x < o.x0 - r || p.x > o.x1 + r || p.z < o.z0 - r || p.z > o.z1 + r) continue;
       const den = dentro(o.c, p.x, p.z); let b = null; o.c.forEach((a, i) => { const e = o.c[(i + 1) % o.c.length], dx = e[0] - a[0], dz = e[1] - a[1], t = clamp(((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), qx = a[0] + dx * t, qz = a[1] + dz * t, d = Math.hypot(p.x - qx, p.z - qz); if (!b || d < b.d) { const l = Math.hypot(dx, dz); b = { d, qx, qz, nx: dz / l, nz: -dx / l }; } });
       if (den) { p.x = b.qx + b.nx * (r + 0.001); p.z = b.qz + b.nz * (r + 0.001); } else if (b.d < r && b.d > 1e-5) { const k = r / b.d; p.x = b.qx + (p.x - b.qx) * k; p.z = b.qz + (p.z - b.qz) * k; } }
-    orilla(p, 1.1); const lim = ajustar(p.x, p.z); if (lim) [p.x, p.z] = lim;
+    if (!p.nada) orilla(p, 0.3); const lim = ajustar(p.x, p.z); if (lim) [p.x, p.z] = lim;
   };
-  const tapa = (x, y, z) => { if (y < relieve(x, z) + 0.25 || campo && y < campo.nivel + 0.3 && codigo(x, z) === 7 || MAPA.mar && y < MAPA.mar.nivel + 0.45) return true; for (const o of cerca(x, z)) if (o.c && o.grande && y < o.y1 + 0.2 && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return true; return false; };
+  const tapa = (x, y, z) => { if (y < relieve(x, z, y + 0.3) + 0.25) return true; const ag = agua(x, z); if (ag != null && y < ag + 0.14) return true; for (const o of cerca(x, z)) if (o.c && o.grande && y < o.y1 + 0.2 && x > o.x0 - 0.25 && x < o.x1 + 0.25 && z > o.z0 - 0.25 && z < o.z1 + 0.25) return true; return false; };
 
   // ---- Edificios
   const tiendas = [], faroles = [];
@@ -271,8 +273,8 @@ window.crearMundo = (MAPA, T, CHEAP) => {
   const mCono = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float a; varying vec3 n, e; void main(){ a = position.y + 1.; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); n = normalize(normalMatrix * mat3(instanceMatrix) * normal); e = normalize(-p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float a; varying vec3 n, e; uniform float k; void main(){ gl_FragColor = vec4(vec3(1., .66, .33) * k * pow(a, 1.8) * pow(abs(dot(normalize(n), normalize(e))), 2.5), 1.); }' });
   const conos = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0), mCono, Math.max(1, faroles.length)); { const q = new THREE.Matrix4(); faroles.forEach(([x, z, y, h], i) => conos.setMatrixAt(i, q.makeScale(2.5, h - y, 2.5).setPosition(x, h, z))); } conos.count = faroles.length; conos.frustumCulled = false; conos.renderOrder = 3; grupo.add(conos);
   const noche = k => { if (bombillas) bombillas.material.color.setRGB(0.5 + 13 * k, 0.5 + 13 * k, 0.5 + 13 * k); mCono.uniforms.k.value = 0.1 * k; conos.visible = k > 0.02; if (pueblo) pueblo.noche(k); };
-  // No se entra en el mar más allá de cierta profundidad
+  // La gente que pasea no se mete en el agua; quien juega (p.nada) sí
   const orilla = (p, prof) => { if (!MAPA.mar && !(campo && (Math.abs(p.x) > medio || Math.abs(p.z) > medio))) return false; const q = (MAPA.mar || campo).nivel - prof; let t = false; for (let i = 0; i < 6; i++) { const h = relieve(p.x, p.z); if (h >= q) break; const gx = (relieve(p.x + 0.5, p.z) - relieve(p.x - 0.5, p.z)), gz = (relieve(p.x, p.z + 0.5) - relieve(p.x, p.z - 0.5)), g2 = gx * gx + gz * gz + 1e-4, k = Math.min((q - h) / g2, 2 / Math.sqrt(g2)); p.x += gx * k; p.z += gz * k; t = true; } return t; };
   grupo.traverse(o => { o.matrixAutoUpdate = false; });
-  return { Malla, solido, quitar, alrededor, girado, grupo, relieve, suelo, clase, via, choque, orilla, tapa, viento, medio, ajustar, campo, dentro, mapaLuz, noche, mirar: pueblo ? pueblo.mirar : () => {}, imagenes: pueblo && pueblo.imagenes, listo: pueblo ? pueblo.listo : Promise.resolve() };
+  return { Malla, solido, quitar, alrededor, girado, grupo, relieve, suelo, agua, clase, via, choque, orilla, tapa, viento, medio, ajustar, campo, dentro, mapaLuz, noche, mirar: pueblo ? pueblo.mirar : () => {}, imagenes: pueblo && pueblo.imagenes, listo: pueblo ? pueblo.listo : Promise.resolve() };
 };
