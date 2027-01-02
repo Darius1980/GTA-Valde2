@@ -13,8 +13,8 @@ window.CONTROLES = (() => {
   addEventListener('touchend', () => { dedo = performance.now(); }, true);
 
   // ---- Pantalla táctil: palanca a la izquierda, mirar arrastrando a la derecha y botones
-  const I = { salto: 'M12 20V6M5 12l7-7 7 7', coche: 'M4 16v-4l2-5h12l2 5v4zM7 16v2M17 16v2M7 13h1M16 13h1', vista: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', pausa: 'M9 6v12M15 6v12', gas: 'M12 19V5M6 11l6-6 6 6', freno: 'M12 5v14M6 13l6 6 6-6', mano: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v5M12 16v.2', claxon: 'M4 10v4h4l6 4V6l-6 4zM17 9a4 4 0 0 1 0 6', hora: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19' };
-  const BOT = [['salto', 'Space', 'Saltar', 'pie'], ['coche', 'KeyE', 'Subir o bajar del coche', 'accion'], ['gas', 'gas', 'Acelerar', 'coche'], ['freno', 'freno', 'Frenar y marcha atrás', 'coche'], ['mano', 'Space', 'Freno de mano', 'coche'], ['claxon', 'KeyH', 'Claxon', 'coche'], ['vista', 'KeyV', 'Cambiar de vista', ''], ['hora', 'KeyT', 'Adelantar la hora', ''], ['pausa', 'KeyP', 'Pausa', '']];
+  const I = { salto: 'M12 20V6M5 12l7-7 7 7', coche: 'M4 16v-4l2-5h12l2 5v4zM7 16v2M17 16v2M7 13h1M16 13h1', vista: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', pausa: 'M9 6v12M15 6v12', gas: 'M12 19V5M6 11l6-6 6 6', freno: 'M12 5v14M6 13l6 6 6-6', mano: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v5M12 16v.2', claxon: 'M4 10v4h4l6 4V6l-6 4zM17 9a4 4 0 0 1 0 6', hora: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19', aviso: 'M6 21V4M6 4h12l-3 4.5 3 4.5H6' };
+  const BOT = [['salto', 'Space', 'Saltar', 'pie'], ['coche', 'KeyE', 'Subir o bajar del coche', 'accion'], ['gas', 'gas', 'Acelerar', 'coche'], ['freno', 'freno', 'Frenar y marcha atrás', 'coche'], ['mano', 'Space', 'Freno de mano', 'coche'], ['claxon', 'KeyH', 'Claxon', 'coche'], ['vista', 'KeyV', 'Cambiar de vista', ''], ['hora', 'KeyT', 'Adelantar la hora', ''], ['pausa', 'KeyP', 'Pausa', ''], ['aviso', 'KeyB', 'Avisar de un problema', '']];
   let puesto = false, palanca = null, mira = null;
   const soltar = () => { palanca = mira = null; C.x = C.y = C.gas = C.freno = 0; C.fijas.clear(); const p = $('palanca'); if (p) { p.className = ''; p.style.cssText = ''; p.firstElementChild.style.transform = ''; } for (const b of document.querySelectorAll('#tactil button.activo')) b.classList.remove('activo'); };
   function montar() {
@@ -43,7 +43,7 @@ window.CONTROLES = (() => {
 
   // ---- Mando (disposición estándar: Xbox, PlayStation y compatibles)
   const zona = (x, y, z = 0.16) => { const d = Math.hypot(x, y); if (d < z) return [0, 0]; const k = Math.min(1, (d - z) / (1 - z - 0.04)) / d; return [x * k, y * k]; };
-  const PIE = { 0: 'Space', 3: 'KeyE', 8: 'KeyV', 9: 'KeyP', 11: 'KeyV', 12: 'KeyT', 13: 'KeyG', 14: 'KeyM' }, COCHE = { 0: 'Space', 5: 'Space', 1: 'KeyH', 10: 'KeyH', 3: 'KeyE', 8: 'KeyV', 9: 'KeyP', 11: 'KeyV', 12: 'KeyT', 13: 'KeyG', 14: 'KeyM' }, MENU = { 0: 'Enter', 9: 'Enter', 1: 'Enter', 2: 'KeyR' };
+  const PIE = { 0: 'Space', 3: 'KeyE', 8: 'KeyV', 9: 'KeyP', 11: 'KeyV', 12: 'KeyT', 13: 'KeyG', 14: 'KeyM', 15: 'KeyB' }, COCHE = { 0: 'Space', 5: 'Space', 1: 'KeyH', 10: 'KeyH', 3: 'KeyE', 8: 'KeyV', 9: 'KeyP', 11: 'KeyV', 12: 'KeyT', 13: 'KeyG', 14: 'KeyM', 15: 'KeyB' }, MENU = { 0: 'Enter', 9: 'Enter', 1: 'Enter', 2: 'KeyR', 14: 'ArrowLeft', 15: 'ArrowRight' };
   let antes = [], corre = false, mandoId = null, ejes = false; C.mando = null;
   C.leer = (escena, enCoche, dt) => {
     let g = null; try { for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.connected && (!g || p.index === mandoId)) g = p; } catch (e) { /* sin permiso para leer mandos */ }

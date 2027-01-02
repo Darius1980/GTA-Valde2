@@ -45,8 +45,8 @@ window.VERSION = (() => {
   chip.addEventListener('click', ofrecer);
   for (const b of document.querySelectorAll('.b-version')) b.addEventListener('click', e => { e.stopPropagation(); if (V.pendiente) ofrecer(); else historial(); });
   // En los menús se abre sola una vez; jugando no se corta la partida: sale un aviso y espera a la pausa
-  const proponer = () => { const p = V.pendiente; if (!p || p.visto || V.abierta && !saludo || callado) return; if (!jugando()) { if (p.version) ofrecer(); } else if (!p.avisado) { p.avisado = true; const c = window.CONTROLES && CONTROLES.uso; avisar((p.version ? `Ya está la versión ${p.version}` : 'Hay cambios nuevos') + (c === 'tactil' ? ': toca aquí' : c === 'mando' ? ': la tienes en la pausa' : ': pulsa U'), 15, true); } };
-  new MutationObserver(proponer).observe(document.body, { attributes: true, attributeFilter: ['data-modo'] });
+  const proponer = () => { const p = V.pendiente; if (!p || p.visto || V.abierta && !saludo || callado || window.AVISOS && AVISOS.abierto) return; if (!jugando()) { if (p.version) ofrecer(); } else if (!p.avisado) { p.avisado = true; const c = window.CONTROLES && CONTROLES.uso; avisar((p.version ? `Ya está la versión ${p.version}` : 'Hay cambios nuevos') + (c === 'tactil' ? ': toca aquí' : c === 'mando' ? ': la tienes en la pausa' : ': pulsa U'), 15, true); } };
+  V.proponer = proponer; new MutationObserver(proponer).observe(document.body, { attributes: true, attributeFilter: ['data-modo'] });
 
   // ---- Buscar otra publicación: al entrar, cada cinco minutos y al volver a la pestaña
   let entrada = true, ultima = 0;

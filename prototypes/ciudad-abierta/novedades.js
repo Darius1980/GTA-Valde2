@@ -3,6 +3,19 @@
 // en el mismo commit. Frases cortas y para jugadores, sin nada técnico. Las entradas ya publicadas no se cambian.
 // Entre corchetes va JSON estricto (comillas dobles, sin comas finales): el aviso lo lee sin ejecutarlo.
 window.NOVEDADES = [
+  { "version": "1.11", "fecha": "2027-01-02", "titulo": "El embalse", "cambios": [
+    "Ya puedes nadar: a braza al andar, a crol al correr, y flotando si te paras",
+    "El agua llega a la orilla en curva y deja ver el fondo donde cubre poco",
+    "Con viento se riza más, y cuando llueve se ven las gotas caer en ella",
+    "Si metes el coche donde cubre, el motor se ahoga, el coche se hunde y se queda allí: sal y nada",
+    "Salpicaduras, ondas y sonidos al entrar en el agua"
+  ] },
+  { "version": "1.10", "fecha": "2027-01-02", "titulo": "Avisa de los problemas", "cambios": [
+    "Si ves algo raro, avisa con la tecla B, la bandera del móvil o el menú de pausa",
+    "Eliges el tipo de problema, lo describes y se envía con una captura y el sitio exacto",
+    "Sin conexión, el aviso se guarda y se envía más tarde",
+    "En la pausa ya se pueden pulsar los botones con el ratón después de la tecla P"
+  ] },
   { "version": "1.9", "fecha": "2027-01-02", "titulo": "Sonidos más reales", "cambios": [
     "Los motores suenan a motor: arranque, cambios de marcha y distinto en gasolina, gasóleo, camión y tractor",
     "Los pasos cambian en asfalto, tierra, hierba, nieve y suelo mojado",
