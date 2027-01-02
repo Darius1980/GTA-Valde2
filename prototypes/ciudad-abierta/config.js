@@ -5,8 +5,8 @@
 window.CONFIG = {
   seed: 1,
   escala: 0.7,                                                       // tamaño del personaje y de los coches; 1 = medida real
-  velocidad_andar: { value: 1.7, min: 0.8, max: 3, step: 0.1 },      // m/s
-  velocidad_correr: { value: 5.6, min: 3, max: 10, step: 0.2 },      // m/s
+  velocidad_andar: { value: 1.45, min: 0.8, max: 3, step: 0.1 },      // m/s
+  velocidad_correr: { value: 5, min: 3, max: 10, step: 0.2 },        // m/s
   aceleracion: { value: 9, min: 2, max: 30, step: 0.5 },             // m/s²
   giro: { value: 9, min: 2, max: 20, step: 0.5 },                    // rapidez con la que gira el cuerpo
   salto: { value: 4.7, min: 2, max: 8, step: 0.1 },                  // m/s de impulso

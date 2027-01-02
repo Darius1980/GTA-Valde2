@@ -25,7 +25,7 @@ window.crearCoches = (MAPA, mundo, T, tune, CHEAP, LIGERO) => {
 
   // ---- Estado
   const ESTADO = { vx: 0, vz: 0, vy: 0, w: 0, dir: 0, giroR: 0, cab2: 0, ala2: 0, vcab: 0, vala: 0, freno: 0, hs: null, despierto: false, aire: false, derrape: 0, rev: 0, vf: 0, vl: 0, ia: null, ctl: null, golpeado: 0, lejano: false };
-  const lista = MAPA.objetos.filter(o => o.tipo === 'coche').map((o, id) => ({ id, o, t: VEHICULOS.deMapa(o, id), color: new THREE.Color(o.color || '#888') })); let nid = 1000;
+  const lista = MAPA.objetos.filter(o => o.tipo === 'coche').map((o, id) => ({ id, o, t: VEHICULOS.deMapa(o), color: new THREE.Color(o.color || '#888') })); let nid = 1000;
   const altura = (x, z) => mundo.suelo(x, z, mundo.relieve(x, z) + 0.2), rueda = (c, k) => { const e = (k < 2 ? c.t.EJE : -c.t.EJE) * ESC, v = c.t.VIA[k < 2 ? 0 : 1] * ESC, l = k % 2 ? -v : v, s = Math.sin(c.rumbo), q = Math.cos(c.rumbo); return [c.x + l * q + e * s, c.z - l * s + e * q]; };
   const apoyar = (c, k) => { const h = [0, 1, 2, 3].map(i => altura(...rueda(c, i))); c.hs = c.hs || h.slice(); c.hs = c.hs.map((v, i) => lerp(v, h[i], k)); const [a, b, d, e] = c.hs; c.suelo = (a + b + d + e) / 4; const ca = Math.atan2(d + e - a - b, 4 * c.t.EJE * ESC), al = Math.atan2(a + d - b - e, 4 * c.t.VIA[1] * ESC); return [ca, al]; };
   const sinSolidos = c => { for (const s of c.sol || []) mundo.quitar(s); c.sol = null; };

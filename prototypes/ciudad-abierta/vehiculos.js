@@ -158,6 +158,6 @@ window.VEHICULOS = (() => {
     bola([x, 1.21, -0.22], 0.1, PI, 1.25); bola([x, 1.25, -0.24], 0.108, PE, 1.05); palo([x, 1.0, -0.25], [x, 1.14, -0.23], 0.055, 0.05, PI); palo([x, 0.55, -0.24], [x, 0.98, -0.27], 0.16, 0.19, RO); bola([x, 0.96, -0.27], 0.19, RO, 0.45); for (const s of [1, -1]) { palo([x + 0.19 * s, 0.94, -0.26], [x + 0.25 * s, 0.72, -0.05], 0.055, 0.045, RO); palo([x + 0.25 * s, 0.72, -0.05], [x + 0.16 * s, 0.96, 0.25], 0.045, 0.035, RO); bola([x + 0.16 * s, 0.97, 0.27], 0.045, PI); palo([x + 0.1 * s, 0.56, -0.2], [x + 0.13 * s, 0.6, 0.25], 0.08, 0.065, PA); palo([x + 0.13 * s, 0.6, 0.25], [x + 0.12 * s, 0.28, 0.5], 0.06, 0.045, PA); } return M.geo(); };
   // Modelo de un coche aparcado del mapa: el que diga (o.modelo) o uno que sale de su sitio, siempre el mismo
   const REPARTO = ['compacto', 'todocamino', 'furgoneta', 'berlina', 'pickup', 'monovolumen', 'compacto'];
-  const deMapa = (o, i) => TIPOS[o.modelo] || TIPOS[REPARTO[i % REPARTO.length]];
+  const deMapa = o => TIPOS[o.modelo] || TIPOS[REPARTO[Math.abs(Math.round(o.x * 7 + o.z * 13)) % REPARTO.length]];
   return { TIPOS, ORDEN, construir, juntar, conductor, deMapa };
 })();
